@@ -1,0 +1,58 @@
+using Grand.Business.Core.Interfaces.Checkout.Orders;
+using Grand.Business.Core.Interfaces.Customers;
+using Grand.Domain.Customers;
+using Grand.Domain.Orders;
+using Grand.Domain.Permissions;
+using Grand.Web.AdminShared.Interfaces;
+using Grand.Web.AdminShared.Models.Orders;
+using Grand.Web.Common.DataSource;
+using Grand.Web.Common.Security.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Grand.Web.AdminShared.Controllers;
+
+public abstract class BaseCustomerOrderController(
+    ICustomerService customerService,
+    IOrderService orderService,
+    IOrderViewModelService orderViewModelService,
+    IRequestPermissionService permissionService,
+    IAdminDataScope<Customer> scope,
+    IAdminDataScope<Order> orderScope)
+    : BaseCustomerScopedController(customerService, scope)
+{
+    [PermissionAuthorizeAction(PermissionActionName.Preview)]
+    [HttpPost]
+    public async Task<IActionResult> OrderList(string customerId, DataSourceRequest command)
+    {
+        if (Scope.DefaultStoreId is null && !await permissionService.Authorize(StandardPermission.ManageOrders))
+            return Json(new DataSourceResult { Data = null, Total = 0 });
+
+        if ((await LoadAuthorizedCustomer(customerId)).IsDenied) return Json(new DataSourceResult { Data = null, Total = 0 });
+
+        var model = new OrderListModel {
+            CustomerId = customerId, StoreId = Scope.DefaultStoreId ?? ""
+        };
+        var (orderModels, totalCount) = await orderViewModelService.PrepareOrderModel(model, command.Page, command.PageSize);
+        var gridModel = new DataSourceResult { Data = orderModels.ToList(), Total = totalCount };
+        return Json(gridModel);
+    }
+
+    [PermissionAuthorizeAction(PermissionActionName.Preview)]
+    [HttpPost]
+    public async Task<IActionResult> OrderDetails(string orderId)
+    {
+        if (Scope.DefaultStoreId is null && !await permissionService.Authorize(StandardPermission.ManageOrders))
+            return Json(new DataSourceResult { Data = null, Total = 0 });
+
+        var order = await orderService.GetOrderById(orderId);
+        if (order == null && Scope.DefaultStoreId is null)
+            throw new ArgumentException("No order found with the specified id");
+        if (order == null || !await orderScope.HasAccess(order))
+            return Json(new DataSourceResult { Data = null, Total = 0 });
+
+        var ordermodel = new OrderModel();
+        await orderViewModelService.PrepareOrderDetailsModel(ordermodel, order);
+        var gridModel = new DataSourceResult { Data = ordermodel.Items, Total = ordermodel.Items.Count };
+        return Json(gridModel);
+    }
+}

@@ -1,0 +1,39 @@
+﻿@model PaymentSettingsModel
+@{
+    //page title
+    ViewBag.Title = Loc["Admin.Configuration.Payment.Settings"];
+}
+<form asp-area="@Constants.AreaAdmin" asp-controller="Payment" asp-action="Settings" method="post">
+
+    <div asp-validation-summary="All"></div>
+
+    @* the payment switches in two columns, Save as the one primary action *@
+    <admin-page sticky title="@Loc["Admin.Configuration.Payment.Settings"]" icon="bi-sliders">
+        <page-actions>
+            <button class="btn btn-primary" type="submit" name="save">
+                <i class="bi bi-check-lg"></i> @Loc["Admin.Common.Save"]
+            </button>
+            <vc:admin-widget widget-zone="payment_settings_buttons" additional-data="null"/>
+        </page-actions>
+
+        @await Component.InvokeAsync("StoreScope")
+
+        <vc:admin-widget widget-zone="payment_settings_top" additional-data="null"/>
+        <admin-card>
+            <div class="grand-fields grand-fields--2col">
+                <admin-field asp-for="AllowRePostingPayments"/>
+                <admin-field asp-for="SkipPaymentIfOnlyOne"/>
+                <admin-field asp-for="ShowPaymentIfCartIsZero"/>
+                <admin-field asp-for="ShowPaymentDescriptions"/>
+                <admin-field asp-for="SkipPaymentInfo"/>
+            </div>
+        </admin-card>
+        @* one global list, not per store: orders that wait for a company approver are paid only with these methods *@
+        <admin-card>
+            <admin-field asp-for="OrderApprovalPaymentMethodSystemNames">
+                <admin-input asp-for="OrderApprovalPaymentMethodSystemNames" asp-template="MultiSelect" asp-selectitem="Model.AvailableOrderApprovalPaymentMethods"/>
+            </admin-field>
+        </admin-card>
+        <vc:admin-widget widget-zone="payment_settings_bottom" additional-data="null"/>
+    </admin-page>
+</form>

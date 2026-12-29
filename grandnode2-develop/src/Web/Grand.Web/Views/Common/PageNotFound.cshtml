@@ -1,0 +1,15 @@
+﻿@inject IPageHeadBuilder pagebuilder
+@{
+    Layout = "_SingleColumn";
+
+    //title
+    pagebuilder.AddTitleParts(Loc["Title.PageNotFound"]);
+}
+<div class="page text-xs-center not-found-page">
+    <div class="alert alert-info my-3">
+        <h1 class="h2 generalTitle text-center mb-0">
+            <i class="b-icon bi bi-exclamation-circle" aria-hidden="true"></i> @Loc["Title.PageNotFound"]
+        </h1>
+    </div>
+    @await Component.InvokeAsync("PageBlock", new { systemName = "PageNotFound" })
+</div>

@@ -1,0 +1,16 @@
+﻿{
+  ProductThumbPictureSize: 415,
+  ProductDetailsPictureSize: 550,
+  ProductThumbPictureSizeOnProductDetailsPage: 100,
+  AssociatedProductPictureSize: 220,
+  CategoryThumbPictureSize: 450,
+  BrandThumbPictureSize: 450,
+  CollectionThumbPictureSize: 450,
+  VendorThumbPictureSize: 450,
+  CartThumbPictureSize: 80,
+  MaximumImageSize: 1980,
+  ImageQuality: 80,
+  DefaultPictureZoomEnabled: false,
+  AutoCompleteSearchThumbPictureSize: 20,
+  DefaultImageName: no-image.png
+}

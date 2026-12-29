@@ -1,0 +1,38 @@
+﻿@using System.Globalization
+@model ProductDetailsModel
+@* the picker is its own island inside the product page's: views/reservation-picker.js *@
+<div vue-island="reservationInfo">
+    <reservation-picker :product="reservationInfo.product" :shopping-cart-item-id="reservationInfo.shoppingCartItemId" :options="reservationInfo"></reservation-picker>
+</div>
+
+<script type="application/json" data-grand-vm="reservationInfo">@Json.Serialize(new {
+                                                                    name = "reservationInfo",
+                                                                    product = new {
+                                                                        Model.Id,
+                                                                        Model.IntervalUnit,
+                                                                        Model.IncBothDate,
+                                                                        Parameters = Model.Parameters.Select(x => new { x.Text, x.Value }),
+                                                                        Model.StartDate,
+                                                                        Model.RentalStartDateUtc,
+                                                                        Model.RentalEndDateUtc,
+                                                                        Model.RentalReservationId
+                                                                    },
+                                                                    shoppingCartItemId = Model.AddToCart.UpdatedShoppingCartItemId,
+                                                                    culture = CultureInfo.CurrentCulture.Name,
+                                                                    routes = new {
+                                                                        availability = Url.Action("ReservationAvailability", "Product"),
+                                                                        attributeChange = Url.Action("productdetails_attributechange", "Product")
+                                                                    },
+                                                                    res = new {
+                                                                        parameter = Loc["Products.AdditionalParameter"].ToString(),
+                                                                        date = Loc["Products.Reservation.Date"].ToString(),
+                                                                        startDate = Loc["Products.ReservationStartDate"].ToString(),
+                                                                        endDate = Loc["Products.ReservationEndDate"].ToString(),
+                                                                        hour = Loc["Products.Reservation.Hour"].ToString(),
+                                                                        noAvailableReservations = Loc["Products.Noavailablereservations"].ToString(),
+                                                                        previous = Loc["Pager.Previous"].ToString(),
+                                                                        next = Loc["Pager.Next"].ToString(),
+                                                                        all = Loc["Common.All"].ToString(),
+                                                                        warning = Loc["common.warning"].ToString()
+                                                                    }
+                                                                })</script>

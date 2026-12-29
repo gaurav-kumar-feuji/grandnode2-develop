@@ -1,0 +1,192 @@
+﻿using Grand.Business.Catalog.Services.Categories;
+using Grand.Business.Core.Events.Catalog;
+using Grand.Business.Core.Interfaces.Common.Security;
+using Grand.Business.Core.Utilities.Catalog;
+using Grand.Data;
+using Grand.Data.Mongo;
+using Grand.Domain.Catalog;
+using Grand.Domain.Customers;
+using Grand.Domain.Stores;
+using Grand.Infrastructure;
+using Grand.Infrastructure.Caching;
+using Grand.Infrastructure.Caching.Constants;
+using Grand.Infrastructure.Configuration;
+using Grand.Infrastructure.Events;
+using Grand.SharedKernel.Extensions;
+using Grand.Mediator;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+
+namespace Grand.Business.Catalog.Tests.Services.Categories;
+
+[TestClass]
+public class CategoryServiceTests
+{
+    private Mock<IAclService> _aclServiceMock;
+    private Mock<ICacheBase> _casheManagerMock;
+    private Mock<IRepository<Category>> _categoryRepositoryMock;
+    private CategoryService _categoryService;
+    private Mock<IMediator> _mediatorMock;
+    private ProductCategoryService _productCategoryService;
+    private Mock<MongoRepository<Product>> _productRepositoryMock;
+    private CatalogSettings _settings;
+
+    public CategoryServiceTests()
+    {
+        var settingsPath = Path.Combine("", CommonPath.AppData, CommonPath.SettingsFile);
+        DataSettingsManager.Initialize(settingsPath);
+        _casheManagerMock = new Mock<ICacheBase>();
+        _categoryRepositoryMock = new Mock<IRepository<Category>>();
+        _productRepositoryMock = new Mock<MongoRepository<Product>>(Mock.Of<IAuditInfoProvider>());
+        _mediatorMock = new Mock<IMediator>();
+        _aclServiceMock = new Mock<IAclService>();
+        _settings = new CatalogSettings();
+        _categoryService = new CategoryService(_casheManagerMock.Object, _categoryRepositoryMock.Object,
+            _mediatorMock.Object, _aclServiceMock.Object, new AccessControlConfig());
+        _productCategoryService = new ProductCategoryService(_productRepositoryMock.Object, _casheManagerMock.Object,
+            _mediatorMock.Object, new AccessControlConfig());
+    }
+
+    [TestMethod]
+    public void InsertCategory_NullArgument_ThrowException()
+    {
+        Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await _categoryService.InsertCategory(null!),
+            "category");
+    }
+
+    [TestMethod]
+    public async Task InsertCategory_ValidArgument_InvokeRepositoryAndPublish()
+    {
+        await _categoryService.InsertCategory(new Category());
+        _categoryRepositoryMock.Verify(c => c.InsertAsync(It.IsAny<Category>()), Times.Once);
+        _mediatorMock.Verify(c => c.Publish(It.IsAny<EntityInserted<Category>>(), default), Times.Once);
+    }
+
+
+    [TestMethod]
+    public void UpdateCategory_NullArgument_ThrowException()
+    {
+        Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await _categoryService.UpdateCategory(null!),
+            "category");
+    }
+
+    [TestMethod]
+    public async Task UpdateCategory_ValidArgument_InvokeRepositoryAndPublish()
+    {
+        await _categoryService.UpdateCategory(new Category());
+        _categoryRepositoryMock.Verify(c => c.UpdateAsync(It.IsAny<Category>()), Times.Once);
+        _mediatorMock.Verify(c => c.Publish(It.IsAny<EntityUpdated<Category>>(), default), Times.Once);
+    }
+
+    [TestMethod]
+    public void GetCategoryBreadCrumb_ShouldReturnEmptyList()
+    {
+        var allCategory = GetMockCategoryList();
+        var category = new Category { ParentCategoryId = "3" };
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<Customer>())).Returns(() => true);
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<string>())).Returns(() => true);
+        var result = _categoryService.GetCategoryBreadCrumb(category, allCategory,
+            CatalogAccess.For(new Customer { Id = "" }, ""));
+        Assert.IsEmpty(result);
+    }
+
+    [TestMethod]
+    public void GetCategoryBreadCrumb_ShouldReturnTwoElement()
+    {
+        var allCategory = GetMockCategoryList();
+        var category = new Category { Id = "6", ParentCategoryId = "3", Published = true };
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<Customer>())).Returns(() => true);
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<string>())).Returns(() => true);
+        var result = _categoryService.GetCategoryBreadCrumb(category, allCategory,
+            CatalogAccess.For(new Customer { Id = "" }, ""));
+        Assert.HasCount(2, result);
+        Assert.IsTrue(result.Any(c => c.Id.Equals("6")));
+        Assert.IsTrue(result.Any(c => c.Id.Equals("3")));
+    }
+
+    [TestMethod]
+    public void GetCategoryBreadCrumb_ShouldReturnThreeElement()
+    {
+        var allCategory = GetMockCategoryList();
+        var category = new Category { Id = "6", ParentCategoryId = "1", Published = true };
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<Customer>())).Returns(() => true);
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<string>())).Returns(() => true);
+        var result = _categoryService.GetCategoryBreadCrumb(category, allCategory,
+            CatalogAccess.For(new Customer { Id = "" }, ""));
+        Assert.HasCount(3, result);
+        Assert.IsTrue(result.Any(c => c.Id.Equals("6")));
+        Assert.IsTrue(result.Any(c => c.Id.Equals("1")));
+        Assert.IsTrue(result.Any(c => c.Id.Equals("5")));
+    }
+
+    [TestMethod]
+    public void GetFormattedBreadCrumb_ReturnExprectedString()
+    {
+        var exprectedString = "cat5 >> cat1 >> cat6";
+        var allCategory = GetMockCategoryList();
+        var category = new Category { Id = "6", Name = "cat6", ParentCategoryId = "1", Published = true };
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<Customer>())).Returns(() => true);
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<string>())).Returns(() => true);
+        var result = _categoryService.GetFormattedBreadCrumb(category, allCategory);
+        Assert.IsTrue(exprectedString.Equals(result));
+    }
+
+    [TestMethod]
+    public void GetFormattedBreadCrumb_ReturnEmptyString()
+    {
+        var allCategory = GetMockCategoryList();
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<Customer>())).Returns(() => true);
+        _aclServiceMock.Setup(a => a.Authorize(It.IsAny<Category>(), It.IsAny<string>())).Returns(() => true);
+        var result = _categoryService.GetFormattedBreadCrumb(null!, allCategory);
+        Assert.IsTrue(string.IsNullOrEmpty(result));
+    }
+
+    [TestMethod]
+    public async Task DeleteProductCategory_InvokeRepositoryAndPublish()
+    {
+        //var collectonMock = new Mock<IMongoCollection<Product>>();
+        //_productRepositoryMock.Setup(p => p.Collection).Returns(collectonMock.Object);
+        await _productCategoryService.DeleteProductCategory(new ProductCategory(), "1");
+        //TODO
+        //collectonMock.Verify(c => c.UpdateOneAsync(It.IsAny<FilterDefinition<Product>>(), It.IsAny<UpdateDefinition<Product>>(), null, default(CancellationToken)), Times.Once);
+        _mediatorMock.Verify(c => c.Publish(It.IsAny<EntityDeleted<ProductCategory>>(), default), Times.Once);
+        _mediatorMock.Verify(c => c.Publish(It.Is<ProductChangedEvent>(e => e.ProductId == "1"), default), Times.Once);
+    }
+
+    [TestMethod]
+    public void DeleteProductCategory_NullArgument_ThrowException()
+    {
+        Assert.ThrowsExactlyAsync<ArgumentNullException>(
+            async () => await _productCategoryService.DeleteProductCategory(null!, "id"), "productCategory");
+    }
+
+    [TestMethod]
+    public async Task InsertProductCategory_InvokeRepositoryAndPublish()
+    {
+        //var collectonMock = new Mock<IMongoCollection<Product>>();
+        //_productRepositoryMock.Setup(p => p.Collection).Returns(collectonMock.Object);
+        await _productCategoryService.InsertProductCategory(new ProductCategory(), "id");
+        //TODO
+        //collectonMock.Verify(c => c.UpdateOneAsync(It.IsAny<FilterDefinition<Product>>(), It.IsAny<UpdateDefinition<Product>>(), null, default(CancellationToken)), Times.Once);
+        _mediatorMock.Verify(c => c.Publish(It.IsAny<EntityInserted<ProductCategory>>(), default), Times.Once);
+        _mediatorMock.Verify(c => c.Publish(It.Is<ProductChangedEvent>(e => e.ProductId == "id"), default), Times.Once);
+    }
+
+    [TestMethod]
+    public void InsertProductCategory_NullArgument_ThrowException()
+    {
+        Assert.ThrowsExactlyAsync<ArgumentNullException>(
+            async () => await _productCategoryService.InsertProductCategory(null!, "id"), "productCategory");
+    }
+
+    private IList<Category> GetMockCategoryList()
+    {
+        return new List<Category> {
+            new() { Id = "1", Name = "cat1", Published = true, ParentCategoryId = "5" },
+            new() { Id = "2", Name = "cat2", Published = true },
+            new() { Id = "3", Name = "cat3", Published = true },
+            new() { Id = "4", Name = "cat4", Published = true },
+            new() { Id = "5", Name = "cat5", Published = true }
+        };
+    }
+}

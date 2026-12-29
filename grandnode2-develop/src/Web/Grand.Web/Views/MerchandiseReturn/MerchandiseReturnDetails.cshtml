@@ -1,0 +1,420 @@
+﻿@using System.Globalization
+@model MerchandiseReturnDetailsModel
+@inject IPageHeadBuilder pagebuilder
+@{
+    //a visitor without an account has no account pages to go to
+    Layout = Model.Guest ? "_SingleColumn" : "_TwoColumns";
+
+    //title
+    pagebuilder.AddTitleParts(Loc["Title.MerchandiseReturnDetails"]);
+
+    const string submitOnce = "if (this.dataset.sent) { return false; } this.dataset.sent = '1'; var f = this; setTimeout(function () { f.querySelectorAll('button[type=submit]').forEach(function (b) { b.disabled = true; }); }, 0);";
+}
+
+@if (!Model.Guest)
+{
+    @section left
+    {
+        @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = AccountNavigationEnum.MerchandiseReturns })
+    }
+}
+
+<div class="page account-page px-3">
+    <h1 class="h2 generalTitle">@string.Format(Loc["Account.CustomerMerchandiseReturns.Title"], Model.ReturnNumber, Model.MerchandiseReturnStatus)</h1>
+    <div class="row flex-column">
+        <div class="return-product-container">
+            <div class="details alert alert-info date">
+                <label>@Loc["Account.CustomerMerchandiseReturns.Date"]</label>
+                <span>@Model.CreatedOnUtc.ToString(CultureInfo.InvariantCulture)</span>
+            </div>
+            <div class="return-actions d-flex flex-wrap gap-2 mb-3">
+                @if (Model.CanPrintDocument)
+                {
+                    <a class="btn btn-sm btn-outline-info" href="@Url.RouteUrl("MerchandiseReturnPdf", new { merchandiseReturnId = Model.MerchandiseReturnId })">
+                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                        @Loc["MerchandiseReturns.Pdf"]
+                    </a>
+                }
+                @if (Model.CanCancel)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#ModalCancelReturn">@Loc["MerchandiseReturns.Cancel"]</button>
+                }
+            </div>
+            @if (Model.CanCancel)
+            {
+                <div class="modal fade" id="ModalCancelReturn" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <form class="modal-content" asp-route="MerchandiseReturnCancel" asp-route-merchandiseReturnId="@Model.MerchandiseReturnId" method="post">
+                            <div class="modal-body">@Loc["MerchandiseReturns.Cancel.Confirm"]</div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Loc["MerchandiseReturns.Wizard.Back"]</button>
+                                <button type="submit" class="btn btn-danger">@Loc["MerchandiseReturns.Cancel"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+            @if (Model.Timeline.Any())
+            {
+                <div class="return-timeline mb-3" v-pre>
+                    <h5 class="generalTitle">@Loc["MerchandiseReturns.Timeline"]</h5>
+                    <ol class="list-unstyled mb-0">
+                        @foreach (var entry in Model.Timeline)
+                        {
+                            <li>
+                                <span class="fw-bold">@entry.Name</span>
+                                @if (entry.Date.HasValue)
+                                {
+                                    <small class="text-muted ms-2">@entry.Date.Value.ToString(CultureInfo.InvariantCulture)</small>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </div>
+            }
+            <div class="products">
+                <h5 class="generalTitle">@Loc["Order.Product(s)"]</h5>
+                <div class="mt-1">
+                    <div class="return-request-table">
+                        <table class="table">
+                            <colgroup>
+                                <col width="1">
+                                <col width="1">
+                                <col width="1">
+                                <col width="1">
+                                <col width="1">
+                            </colgroup>
+                            <thead>
+                            <tr>
+                                <th class="product text-center">
+                                    @Loc["Account.CustomerMerchandiseReturns.Item"]
+                                </th>
+                                <th class="quantity text-center">
+                                    @Loc["Account.CustomerMerchandiseReturns.Quantity"]
+                                </th>
+                                <th class="text-center">
+                                    @Loc["Account.CustomerMerchandiseReturns.UnitPrice"]
+                                </th>
+                                <th class="reason text-center">
+                                    @Loc["Account.CustomerMerchandiseReturns.Reason"]
+                                </th>
+                                <th class="text-center">
+                                    @Loc["Account.CustomerMerchandiseReturns.Action"]
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var item in Model.MerchandiseReturnItems)
+                            {
+                                <tr class="item-container">
+                                    <td class="product">
+                                        <em>
+                                            <a href="@Url.RouteUrl("Product", new { SeName = item.ProductSeName })">@item.ProductName</a>
+                                        </em>
+                                    </td>
+
+                                    <td class="quantity text-center">
+                                        @item.Quantity
+                                    </td>
+
+                                    <td class="quantity text-center">
+                                        @item.ProductPrice
+                                    </td>
+
+                                    <td class="text-center">
+                                        <span>@item.ReasonForReturn</span>
+                                    </td>
+
+                                    <td class="text-center">
+                                        <span>@item.RequestedAction</span>
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.Comments))
+            {
+                @* v-pre: the comments are what the customer or the withdrawal form wrote, never compiled as a template *@
+                <div class="comments" v-pre>
+                    <label class="col-form-label">@Loc["Account.CustomerMerchandiseReturns.Comments"] </label>
+                    <div class="card">
+                        <div class="card-body">
+                            @Model.Comments
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (Model.ShowPickupDate)
+            {
+                @if (Model.PickupDate != default)
+                {
+                    <div class="d-inline-flex align-items-center w-100 my-3">
+                        <i class="b-icon mx-2 bi bi-calendar2-check text-info" aria-hidden="true"></i>
+                        <small class="text-muted">
+                            <label class="mb-0">@Loc["Account.CustomerMerchandiseReturns.PickupDate"]: </label>
+                            <span>@Model.PickupDate.ToShortDateString()</span>
+                        </small>
+                    </div>
+                }
+            }
+
+            @if (Model.ShowPickupAddress)
+            {
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <ul class="billing-info px-0">
+                            <li class="title">
+                                <h5 class="generalTitle">@Loc["Account.CustomerMerchandiseReturns.PickupAddress"]</h5>
+                            </li>
+                            <li class="name">
+                                @Model.PickupAddress.FirstName @Model.PickupAddress.LastName
+                            </li>
+                            <li class="email">
+                                @Loc["Order.Email"]: @Model.PickupAddress.Email
+                            </li>
+                            @if (Model.PickupAddress.PhoneEnabled)
+                            {
+                                <li class="phone">
+                                    @Loc["Order.Phone"]: @Model.PickupAddress.PhoneNumber
+                                </li>
+                            }
+                            @if (Model.PickupAddress.FaxEnabled)
+                            {
+                                <li class="fax">
+                                    @Loc["Order.Fax"]: @Model.PickupAddress.FaxNumber
+                                </li>
+                            }
+                            @if (Model.PickupAddress.CompanyEnabled && !string.IsNullOrEmpty(Model.PickupAddress.Company))
+                            {
+                                <li class="company">
+                                    @Model.PickupAddress.Company
+                                </li>
+                            }
+                            @if (Model.PickupAddress.VatNumberEnabled && !string.IsNullOrEmpty(Model.PickupAddress.VatNumber))
+                            {
+                                <li class="company">
+                                    @Model.PickupAddress.VatNumber
+                                </li>
+                            }
+                            @if (Model.PickupAddress.StreetAddressEnabled)
+                            {
+                                <li class="address1">
+                                    @Model.PickupAddress.Address1
+                                </li>
+                            }
+                            @if (Model.PickupAddress.StreetAddress2Enabled && !string.IsNullOrEmpty(Model.PickupAddress.Address2))
+                            {
+                                <li class="address2">
+                                    @Model.PickupAddress.Address2
+                                </li>
+                            }
+                            @if (Model.PickupAddress.CityEnabled || Model.PickupAddress.StateProvinceEnabled || Model.PickupAddress.ZipPostalCodeEnabled)
+                            {
+                                <li class="city-state-zip">
+                                    @if (Model.PickupAddress.CityEnabled)
+                                    {
+                                        @Model.PickupAddress.City
+                                    }
+                                    @if (Model.PickupAddress.CityEnabled && (Model.PickupAddress.StateProvinceEnabled || Model.PickupAddress.ZipPostalCodeEnabled))
+                                    {
+                                        <text>,</text>
+                                    }
+                                    @if (Model.PickupAddress.StateProvinceEnabled)
+                                    {
+                                        @Model.PickupAddress.StateProvinceName
+                                    }
+                                    @if (Model.PickupAddress.ZipPostalCodeEnabled)
+                                    {
+                                        @Model.PickupAddress.ZipPostalCode
+                                    }
+                                </li>
+                            }
+                            @if (Model.PickupAddress.CountryEnabled && !string.IsNullOrEmpty(Model.PickupAddress.CountryName))
+                            {
+                                <li class="country">
+                                    @Model.PickupAddress.CountryName
+                                </li>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.PickupAddress.FormattedCustomAddressAttributes))
+                            {
+                                <li class="custom-attributes-view">
+                                    @Html.Raw(Model.PickupAddress.FormattedCustomAddressAttributes)
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+
+            @if (Model.ReturnShipping != null)
+            {
+                var shipping = Model.ReturnShipping;
+                <div class="card mt-3 return-shipping">
+                    <div class="card-body">
+                        <h5 class="generalTitle">@Loc["MerchandiseReturns.ReturnShipping.Title"]</h5>
+                        <ul class="list-unstyled mb-0">
+                            <li class="method fw-bold">@shipping.MethodName</li>
+                            <li class="cost">
+                                <label>@Loc["MerchandiseReturns.ReturnShipping.Cost"]:</label>
+                                <span>@shipping.Cost</span>
+                            </li>
+                            @if (!string.IsNullOrEmpty(shipping.DropOffPointName))
+                            {
+                                <li class="drop-off-point mt-2">
+                                    <label>@Loc["MerchandiseReturns.ReturnShipping.DropOffPoint"]:</label>
+                                    <span class="name">@shipping.DropOffPointName</span>
+                                    @if (!string.IsNullOrEmpty(shipping.DropOffPointAddress))
+                                    {
+                                        <span class="address d-block text-muted">@shipping.DropOffPointAddress</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(shipping.DropOffPointOpeningHours))
+                                    {
+                                        <span class="opening-hours d-block text-muted">@shipping.DropOffPointOpeningHours</span>
+                                    }
+                                </li>
+                            }
+                            @if (!string.IsNullOrEmpty(shipping.Instructions))
+                            {
+                                <li class="instructions mt-2">@shipping.Instructions</li>
+                            }
+                            @if (!string.IsNullOrEmpty(shipping.ReturnCode))
+                            {
+                                <li class="return-code mt-2">
+                                    <label>@Loc["MerchandiseReturns.ReturnShipping.ReturnCode"]:</label>
+                                    <strong>@shipping.ReturnCode</strong>
+                                </li>
+                            }
+                            @if (shipping.HasLabel)
+                            {
+                                <li class="label mt-2">
+                                    <a class="btn btn-sm btn-outline-info" href="@Url.RouteUrl("MerchandiseReturnLabel", new { merchandiseReturnId = Model.MerchandiseReturnId })">
+                                        <i class="bi bi-download" aria-hidden="true"></i>
+                                        @Loc["MerchandiseReturns.ReturnShipping.DownloadLabel"]
+                                    </a>
+                                </li>
+                            }
+                            else if (shipping.LabelPending)
+                            {
+                                <li class="label-pending mt-2">
+                                    <span class="text-muted">@Loc["MerchandiseReturns.ReturnShipping.LabelPending"]</span>
+                                    @if (shipping.CanRetryLabel)
+                                    {
+                                        <form asp-route="MerchandiseReturnRetryLabel" asp-route-merchandiseReturnId="@Model.MerchandiseReturnId" method="post" class="d-inline ms-2">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">@Loc["MerchandiseReturns.ReturnShipping.RetryLabel"]</button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                            @if (shipping.CanEnterTrackingNumber)
+                            {
+                                <li class="tracking-number mt-2">
+                                    <form asp-route="MerchandiseReturnTrackingNumber" asp-route-merchandiseReturnId="@Model.MerchandiseReturnId" method="post" class="d-flex flex-wrap align-items-center gap-2">
+                                        <label for="trackingNumber" class="mb-0">@Loc["MerchandiseReturns.ReturnShipping.TrackingNumber"]:</label>
+                                        <input type="text" id="trackingNumber" name="trackingNumber" maxlength="100" class="form-control form-control-sm w-auto" value="@shipping.TrackingNumber"/>
+                                        <button type="submit" class="btn btn-sm btn-secondary">@Loc["MerchandiseReturns.ReturnShipping.SaveTrackingNumber"]</button>
+                                    </form>
+                                </li>
+                            }
+                            else if (!string.IsNullOrEmpty(shipping.TrackingNumber))
+                            {
+                                <li class="tracking-number mt-2">
+                                    <label>@Loc["MerchandiseReturns.ReturnShipping.TrackingNumber"]:</label>
+                                    <span>@shipping.TrackingNumber</span>
+                                </li>
+                            }
+                        </ul>
+                        @if (shipping.TrackingEvents.Any())
+                        {
+                            <div class="table-responsive mt-2">
+                                <table class="table table-sm tracking-events">
+                                    <tbody>
+                                    @foreach (var trackingEvent in shipping.TrackingEvents)
+                                    {
+                                        <tr>
+                                            <td class="date">@(trackingEvent.Date?.ToString(CultureInfo.InvariantCulture))</td>
+                                            <td class="event">@trackingEvent.EventName</td>
+                                            <td class="location">@trackingEvent.Location</td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Model.MerchandiseReturnNotes.Any())
+            {
+                @* v-pre: what the customer and the staff wrote is shown, never compiled as a template *@
+                <div class="merchandisereturn-notes" v-pre>
+                    <h5>
+                        @Loc["MerchandiseReturns.Notes"]
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover data-table">
+                            <colgroup>
+                                <col/>
+                                <col/>
+                            </colgroup>
+                            <thead class="table-inverse">
+                            <tr class="row mx-0">
+                                <th class="created-on col-4">
+                                    @Loc["MerchandiseReturns.Notes.CreatedOn"]
+                                </th>
+                                <th class="note col-8">
+                                    @Loc["MerchandiseReturns.Notes.Note"]
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var item in Model.MerchandiseReturnNotes)
+                            {
+                                <tr class="row mx-0">
+                                    <td class="created-on col-4">
+                                        @item.CreatedOn.ToString(CultureInfo.InvariantCulture)
+                                    </td>
+                                    <td class="note col-8">
+                                        <span class="author d-block small text-muted">@(item.CreatedByCustomer ? Loc["MerchandiseReturns.Notes.From.You"] : Loc["MerchandiseReturns.Notes.From.Store"])</span>
+                                        @* encoded by the handler: the text with its line breaks *@
+                                        @Html.Raw(item.Note)
+                                        @if (item.HasDownload)
+                                        {
+                                            <p class="download">
+                                                <a href="@Url.RouteUrl("GetMerchandiseReturnNoteFile", new { merchandisereturnnoteid = item.Id })">@Loc["MerchandiseReturns.Notes.Download"]</a>
+                                            </p>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            @if (Model.CanAddNote)
+            {
+                <form class="merchandisereturn-add-note card mt-3" asp-route="MerchandiseReturnAddNote" asp-route-merchandiseReturnId="@Model.MerchandiseReturnId" method="post" enctype="multipart/form-data" onsubmit="@submitOnce">
+                    <div class="card-body">
+                        <h5 class="generalTitle">@Loc["MerchandiseReturns.Notes.Add"]</h5>
+                        <label for="return-note" class="form-label">@Loc["MerchandiseReturns.Notes.Message"]</label>
+                        <textarea id="return-note" name="note" class="form-control" rows="3" maxlength="2000" required></textarea>
+                        @if (Model.CanAttachFile)
+                        {
+                            <label for="return-note-file" class="form-label mt-2">@Loc["MerchandiseReturns.Notes.Attachment"]</label>
+                            <input type="file" id="return-note-file" name="file" class="form-control" accept="image/*"/>
+                        }
+                        <button type="submit" class="btn btn-secondary mt-2">@Loc["MerchandiseReturns.Notes.Send"]</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>

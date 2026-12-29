@@ -1,0 +1,23 @@
+﻿@model CampaignModel
+@{
+    if (!string.IsNullOrEmpty(Model.Id))
+    {
+        @* the recipients in a flush card, the export at the end of its header *@
+        <admin-card flush>
+            <card-actions>
+                <a href="@Url.Action("ExportCsv", new { campaignId = Model.Id, area = Constants.AreaAdmin })" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-file-earmark-excel"></i> @Loc["Admin.Common.ExportToCsv"]
+                </a>
+            </card-actions>
+            <admin-grid id="customers-grid" read-url="@Url.Action("Customers", "Campaign", new { campaignId = Model.Id, area = Constants.AreaAdmin })">
+                <grid-column field="Email" title="@Loc["admin.marketing.Campaigns.Fields.Email"]"/>
+            </admin-grid>
+        </admin-card>
+    }
+    else
+    {
+        <div class="note note-info">
+            @Loc["admin.marketing.Campaigns.SaveBeforeEdit"]
+        </div>
+    }
+}

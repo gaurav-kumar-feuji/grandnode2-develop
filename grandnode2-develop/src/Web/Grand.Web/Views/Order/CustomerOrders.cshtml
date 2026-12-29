@@ -1,0 +1,102 @@
+﻿@model CustomerOrderListModel
+@inject IPageHeadBuilder pagebuilder
+@inject IContextAccessor contextAccessor
+@{
+    Layout = "_TwoColumns";
+
+    var supportRtl = contextAccessor.WorkContext.WorkingLanguage.Rtl;
+
+    //title
+    pagebuilder.AddTitleParts(Loc["Title.Account"]);
+}
+
+@section left
+{
+    @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = AccountNavigationEnum.Orders })
+}
+
+<div class="page account-page order-list-page ps-lg-3 pt-lg-0 pt-3">
+    <h1 class="generalTitle h2">@Loc["Account.CustomerOrders"]</h1>
+    @if (Model.TradeCredit != null)
+    {
+        <div class="trade-credit card mb-3">
+            <div class="card-body">
+                <h2 class="h5 card-title">@Loc["Account.CustomerOrders.TradeCredit"]</h2>
+                @if (Model.TradeCredit.HasOverdue)
+                {
+                    <div class="alert alert-danger">@Loc["Account.CustomerOrders.TradeCredit.Overdue"]</div>
+                }
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">@Loc["Account.CustomerOrders.TradeCredit.Limit"]</dt>
+                    <dd class="col-sm-8">@Model.TradeCredit.CreditLimit</dd>
+                    <dt class="col-sm-4">@Loc["Account.CustomerOrders.TradeCredit.Outstanding"]</dt>
+                    <dd class="col-sm-8">@Model.TradeCredit.Outstanding</dd>
+                    <dt class="col-sm-4">@Loc["Account.CustomerOrders.TradeCredit.Available"]</dt>
+                    <dd class="col-sm-8">@Model.TradeCredit.Available</dd>
+                    <dt class="col-sm-4">@Loc["Account.CustomerOrders.TradeCredit.PaymentTerm"]</dt>
+                    <dd class="col-sm-8">@Loc["Account.CustomerOrders.TradeCredit.PaymentTerm.Days"].ToString().Replace("{0}", Model.TradeCredit.PaymentTermDays.ToString())</dd>
+                </dl>
+            </div>
+        </div>
+    }
+    @if (Model.Orders.Any())
+    {
+        <div class="account-order table-responsive">
+            <table class="table hover-table">
+                <thead>
+                <tr>
+                    <th scope="col">@Loc["Account.CustomerOrders.OrderNumber"]</th>
+                    <th scope="col">@Loc["Account.CustomerOrders.OrderStatus"]</th>
+                    <th scope="col">@Loc["Account.CustomerOrders.OrderDate"]</th>
+                    <th scope="col">@Loc["Account.CustomerOrders.OrderTotal"]</th>
+                    <th scope="col"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var order in Model.Orders)
+                {
+                    <tr>
+                        <td>
+                            <span>@order.OrderNumber</span>
+                        </td>
+                        <td>
+                            <span class="@order.OrderStatus?.ToLower() badge status order-status">@order.OrderStatus</span>
+                        </td>
+                        @if (supportRtl)
+                        {
+                            <td>
+                                <span>@Convert.ToDateTime(order.CreatedOn).ToString("tt HH:mm yyyy/MM/dd")</span>
+                            </td>
+                        }
+                        else
+                        {
+                            <td>
+                                <span>@order.CreatedOn.ToString("g")</span>
+                            </td>
+                        }
+                        <td>
+                            <span class="order-total">@order.OrderTotal</span>
+                        </td>
+                        <td>
+                            <div class="buttons d-flex flex-column">
+                                <a href="@Url.RouteUrl("OrderDetails", new { orderId = order.Id })" class="btn btn-sm btn-info order-details-button">@Loc["Account.CustomerOrders.OrderDetails"]</a>
+                                @if (order.IsMerchandiseReturnAllowed)
+                                {
+                                    <a href="@Url.RouteUrl("MerchandiseReturn", new { orderId = order.Id })" class="btn btn-sm btn-warning text-white return-items-button mt-1">@Loc["Account.CustomerOrders.ReturnItems"]</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <page-navigation asp-query-param="pagenumber" asp-pagination="Model.PagingContext"/>
+    }
+    else
+    {
+        <div class="no-data alert alert-info">
+            @Loc["Account.CustomerOrders.NoOrders"]
+        </div>
+    }
+</div>

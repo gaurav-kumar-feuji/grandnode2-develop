@@ -1,0 +1,41 @@
+﻿using Grand.Business.Core.Utilities.Catalog;
+using Grand.Domain;
+using Grand.Domain.Catalog;
+
+namespace Grand.Business.Core.Interfaces.Catalog.Collections;
+
+public interface IProductCollectionService
+{
+    /// <summary>
+    ///     Gets product collection by collection id
+    /// </summary>
+    /// <param name="collectionId">Collection id</param>
+    /// <param name="access">Whose view of the products to return, and the store whose limitations apply</param>
+    /// <param name="pageIndex">Page index</param>
+    /// <param name="pageSize">Page size</param>
+    /// <returns>Product collection collection</returns>
+    Task<IPagedList<ProductsCollection>> GetProductCollectionsByCollectionId(string collectionId, CatalogAccess access,
+        int pageIndex = 0, int pageSize = int.MaxValue);
+
+
+    /// <summary>
+    ///     Inserts a new product collection mapping
+    /// </summary>
+    /// <param name="productCollection">Product collection mapping</param>
+    /// <param name="productId">Product ident</param>
+    Task InsertProductCollection(ProductCollection productCollection, string productId);
+
+    /// <summary>
+    ///     Updates the existing product collection mapping
+    /// </summary>
+    /// <param name="productCollection">Product collection mapping</param>
+    /// <param name="productId">Product id</param>
+    Task UpdateProductCollection(ProductCollection productCollection, string productId);
+
+    /// <summary>
+    ///     Deletes the existing product collection mapping
+    /// </summary>
+    /// <param name="productCollection">Product collection mapping</param>
+    /// <param name="productId">Product id</param>
+    Task DeleteProductCollection(ProductCollection productCollection, string productId);
+}

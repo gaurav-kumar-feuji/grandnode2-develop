@@ -1,0 +1,164 @@
+﻿@using System.Text.Encodings.Web
+@model PluginListModel
+@{
+    //page title
+    ViewBag.Title = Loc["Admin.Plugins.Local"];
+    var installurl = Url.Action("Install", "Plugin", new { area = Constants.AreaAdmin });
+    var uninstallurl = Url.Action("Uninstall", "Plugin", new { area = Constants.AreaAdmin });
+    var remove = Url.Action("Remove", "Plugin", new { area = Constants.AreaAdmin });
+}
+<form asp-area="@Constants.AreaAdmin" asp-controller="Plugin" asp-action="List" method="post" id="plugins-form">
+    @* the reload button restarts the application with a script POST (the [data-plugin-restart] handler in
+       _AdminLayout, shared with the restart notice), so it is a plain button and no form nests in this one.
+       Upload is the one primary action; the load-mode filter only toggles a class on the table, so its
+       button is a plain button, not a submit *@
+    <admin-page title="@Loc["Admin.Plugins.Local"]" icon="bi-plug">
+        <page-actions>
+            <button type="button" class="btn btn-outline-secondary" id="reload-plugin-list" data-plugin-restart
+                    data-url="@Url.Action("ReloadList", "Plugin", new { area = Constants.AreaAdmin })">
+                <i class="bi bi-arrow-clockwise"></i> @Loc["Admin.Plugins.ReloadList"]
+            </button>
+            <button type="button" id="importfile" class="btn btn-primary">
+                <i class="bi bi-upload"></i> @Loc["Admin.Plugins.Upload"]
+            </button>
+        </page-actions>
+
+        <div class="note note-info">
+            <h4>@Loc["Admin.Plugins.Description"]:</h4>
+            <ol>
+                <li>@Loc["Admin.Plugins.Description.Step1"]</li>
+                <li>@Loc["Admin.Plugins.Description.Step2"]</li>
+                <li>@Loc["Admin.Plugins.Description.Step3"]</li>
+                <li>@Loc["Admin.Plugins.Description.Step4"]</li>
+                <li>@Loc["Admin.Plugins.Description.Step5"]</li>
+            </ol>
+            <p>
+                <strong>@Loc["Admin.Plugins.Description.Note"]</strong>
+            </p>
+            <p>
+                You can download more grandnode plugins on our
+                <a href="https://grandnode.com/extensions?utm_source=admin-panel&utm_medium=plugins&utm_campaign=admin-panel" target="_blank">
+                    <b>extensions directory</b>
+                </a>
+            </p>
+        </div>
+
+        <div class="grand-filters">
+            <div class="grand-filters__quick">
+                <div class="grand-filters__search">
+                    <admin-select asp-for="SearchLoadModeId" asp-items="Model.AvailableLoadModes"/>
+                </div>
+                <button type="button" class="btn btn-outline-secondary" id="filter-plugins">
+                    <i class="bi bi-search"></i> @Loc["Admin.Common.Search"]
+                </button>
+            </div>
+        </div>
+
+        <admin-card flush>
+            <vc:admin-widget widget-zone="plugin_list_top" additional-data="Model"/>
+            <div class="table-responsive">
+                <table id="plugins-table" class="plugins-table">
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+            <div id="plugins-grid"></div>
+            <vc:admin-widget widget-zone="plugin_list_bottom" additional-data="Model"/>
+        </admin-card>
+    </admin-page>
+
+    <script>
+
+        $(document).ready(function () {
+            $("#plugins-grid").on("click", ".install-plugin-link", function (e) {
+                showThrobber('@Html.Raw(JavaScriptEncoder.Default.Encode(Loc["Admin.Plugins.Fields.Install.Progress"]))');
+                $("html, body").animate({ scrollTop: 0 }, 400);
+                return true;
+            });
+            $("#plugins-grid").on("click", ".uninstall-plugin-link", function (e) {
+                showThrobber('@Html.Raw(JavaScriptEncoder.Default.Encode(Loc["Admin.Plugins.Fields.Uninstall.Progress"]))');
+                $("html, body").animate({ scrollTop: 0 }, 400);
+                return true;
+            });
+        });
+
+        function additionalData() {
+            var data = {
+                SearchLoadModeId: $('#SearchLoadModeId').val()
+            };
+            addAntiForgeryToken(data);
+            return data;
+        }
+
+        $("#filter-plugins").on("click", function () {
+            var selectVal = $("#SearchLoadModeId").val();
+            var table = $("#plugins-table");
+
+            $(table).removeClass("selected-0 selected-1 selected-2");
+            $(table).addClass('selected-' + selectVal);
+        });
+
+        $(document).ready(function () {
+            $.ajax({
+                url: "@Html.Raw(Url.Action("ListSelect", "Plugin", new { area = Constants.AreaAdmin }))",
+                method: "POST",
+                dataType: "json",
+                data: additionalData()
+            }).done(function (data) {
+
+                var groupedData = data.Data.reduce(function (result, current) {
+
+                    //a folder that failed before its manifest was read has no group
+                    if (current['Group'] == null)
+                        current['Group'] = "All";
+
+                    result[current['Group']] = result[current['Group']] || [];
+                    result[current['Group']].push(current);
+                    return result;
+                }, {});
+
+                for (var key in groupedData) {
+                    if (groupedData.hasOwnProperty(key)) {
+                        var table = document.getElementById("plugins-table");
+                        var row = table.insertRow(0);
+
+                        var cell = row.insertCell(0);
+                        var keyId = key.replace(/\s+/g, '');
+                        cell.innerHTML = "<div class='category'>" + key + "</div><ul id='" + keyId + "' class='main-list'></ul>";
+
+                        groupedData[key].forEach(function (item) {
+                            if (item.Group == key) {
+                                $("#" + keyId + "").append("<li id='" + item.SystemName + "' class='item-installed-" + item.Installed + "'>" +
+                                    "<div class='logo'><img src='" + item.LogoUrl + "'></img></div>" +
+                                    "<div class='content'><div class='title'>" + item.FriendlyName + "<span class='install-" + item.Installed + "'>@Loc["Admin.Plugins.Fields.Installed"]</span></div><ul class='info'><li class='version'><span>@Loc["Admin.Plugins.Fields.Version"]:</span>" + item.Version + "</li><li class='version'><span>@Loc["Admin.Plugins.Fields.Author"]:</span>" + item.Author + "</li><li class='version'><span>@Loc["Admin.Plugins.Fields.SystemName"]:</span>" + item.SystemName + "</li>" +
+                                    (item.LoadError ? "<li class='version text-danger'><span>@Loc["Admin.Plugins.LoadError"]:</span>" + GrandAdmin.htmlEncode(item.LoadError) + "</li>" : "") +
+                                    "</div></div>" +
+                                    "<div class='buttons'><a class='btn btn-outline-secondary btn-sm button-" + item.ConfigurationUrl + "' href='" + item.ConfigurationUrl + "'>@Loc["Admin.Plugins.Fields.Configure"]</a><input type='submit' formaction='@(installurl)?SystemName=" + item.SystemName + "' name='install-plugin-link-" + item.SystemName + "' class='btn btn-outline-secondary btn-sm install-plugin-link button-installed-" + item.Installed + "' value='@Loc["Admin.Plugins.Fields.Install"]' /><input type='submit' formaction='@(uninstallurl)?SystemName=" + item.SystemName + "' name='uninstall-plugin-link-" + item.SystemName + "' class='btn btn-outline-danger btn-sm uninstall-plugin-link button-" + item.Installed + "' value='@Loc["Admin.Plugins.Fields.Uninstall"]' /><input type='submit' formaction='@(remove)?SystemName=" + item.SystemName + "&folderName=" + encodeURIComponent(item.FolderName || "") + "' name='remove-plugin-link-" + item.SystemName + "' class='btn btn-outline-danger btn-sm button-installed-" + item.Installed + "' value='@Loc["Admin.Plugins.Fields.Remove"]' /></div>"
+                                +"</li>");
+                            }
+                        });
+                    }
+                }
+
+            });
+        });
+    </script>
+</form>
+
+<admin-import-window id="importfile-window" button-id="importfile"
+                     title="@Loc["Admin.Plugins.Upload"]"
+                     controller="Plugin" action="UploadPlugin"
+                     file-id="importfiledialog" file-name="zippedFile"
+                     file-label-key="Admin.Common.ZipFile" file-label="Zip file"
+                     accept=".zip"
+                     submit-id="importfilesubmit"
+                     submit-text="@Loc["Admin.Plugins.Upload"]">
+    <ul class="common-list">
+        <li>
+            <strong>NOTE: It can take up to several minutes.</strong>
+        </li>
+        <li>
+            <strong>NOTE: DO NOT click twice.</strong>
+        </li>
+    </ul>
+</admin-import-window>

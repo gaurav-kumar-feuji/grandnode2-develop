@@ -1,0 +1,28 @@
+﻿@{
+    //page title
+    ViewBag.Title = Loc["Admin.Configuration.Shipping.PickupPoints"];
+}
+
+<admin-page title="@Loc["Admin.Configuration.Shipping.PickupPoints"]" icon="bi-card-list">
+    <page-actions>
+        <a href="@Url.Action("CreatePickupPoint", new { area = Constants.AreaAdmin })" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> @Loc["Admin.Common.AddNew"]
+        </a>
+        <vc:admin-widget widget-zone="pickup_point_list_buttons" additional-data="null"/>
+    </page-actions>
+
+    <admin-card flush>
+        <admin-grid id="pickupPoints-grid"
+                    read-url="@Url.Action("PickupPoints", "Shipping", new { area = Constants.AreaAdmin })"
+                    pager="Compact">
+            <grid-column field="Name" title="@Loc["Admin.Configuration.Shipping.PickupPoint.Fields.Name"]">
+                <cell-template>
+                    <a class="text-decoration-none" href="EditPickupPoint/{{ Id }}">{{ Name }}</a>
+                </cell-template>
+            </grid-column>
+            <grid-column field="StoreName" title="@Loc["Admin.Configuration.Shipping.PickupPoint.Fields.Stores"]"/>
+            <grid-column field="Description" title="@Loc["Admin.Configuration.Shipping.PickupPoint.Fields.Description"]"/>
+            <grid-column field="DisplayOrder" title="@Loc["Admin.Configuration.Shipping.PickupPoint.Fields.DisplayOrder"]" width="120"/>
+        </admin-grid>
+    </admin-card>
+</admin-page>

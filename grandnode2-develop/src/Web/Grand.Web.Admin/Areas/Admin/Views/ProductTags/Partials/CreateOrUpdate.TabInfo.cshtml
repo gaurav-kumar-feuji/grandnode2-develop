@@ -1,0 +1,18 @@
+﻿@using Microsoft.AspNetCore.Mvc.Razor
+@model ProductTagModel
+
+@{
+    Func<int, HelperResult>
+        template = @<div class="grand-fields">
+            <admin-field asp-for="@Model.Locales[item].Name"/>
+            <input asp-for="@Model.Locales[item].LanguageId" type="hidden"/>
+        </div>;
+}
+
+<admin-card>
+    <localized-editor localized-template="@template" name="producttag-localized" language-ids="@Model.Locales.Select(c => c.LanguageId).ToList()">
+        <div class="grand-fields">
+            <admin-field asp-for="Name"/>
+        </div>
+    </localized-editor>
+</admin-card>

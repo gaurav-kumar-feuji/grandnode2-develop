@@ -1,0 +1,27 @@
+﻿using Grand.Business.Core.Interfaces.Catalog.Products;
+using Grand.Domain.Catalog;
+using Grand.Infrastructure;
+using Grand.Infrastructure.Validators;
+using Grand.Web.AdminShared.Models.Catalog;
+using Grand.Web.Common.Localization;
+
+namespace Grand.Web.AdminShared.Validators.Catalog;
+
+public class CrossSellProductModelValidator : BaseStoreAccessValidator<ProductModel.CrossSellProductModel, Product>
+{
+    private readonly IProductService _productService;
+
+    public CrossSellProductModelValidator(
+        IEnumerable<IValidatorConsumer<ProductModel.CrossSellProductModel>> validators,
+        IRequestTranslationService translationService, IProductService productService, IContextAccessor contextAccessor)
+       : base(validators, translationService, contextAccessor)
+    {
+        _productService = productService;
+    }
+    protected override async Task<Product?> GetEntity(ProductModel.CrossSellProductModel model)
+    {
+        return await _productService.GetProductById(model.ProductId);
+    }
+
+    protected override string GetPermissionsResourceKey => "Admin.Catalog.Products.Permissions";
+}

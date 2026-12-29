@@ -1,0 +1,30 @@
+﻿@model ShoppingCartModel
+@{
+    //page title
+    ViewBag.Title = Loc["Admin.CurrentCartWishlists"];
+}
+
+<admin-page title="@Loc["Admin.CurrentCartWishlists"]" icon="bi-cart-plus">
+    <page-actions>
+        <vc:admin-widget widget-zone="current_shopping_cart_list_buttons" additional-data="null"/>
+    </page-actions>
+    <admin-tabstrip name="shoppingcarts-list">
+        <items>
+            <tabstrip-item text="@Loc["Admin.CurrentCarts"]" tab-index="0">
+                <content>
+                    <div>
+                        <partial name="Partials/CurrentCarts.TabCurrentCarts" model="Model"/>
+                    </div>
+                </content>
+            </tabstrip-item>
+            <tabstrip-item text="@Loc["Admin.CurrentWishlists"]" tab-index="1">
+                <content>
+                    <div>
+                        <partial name="Partials/CurrentCarts.TabCurrentWishlists" model="Model"/>
+                    </div>
+                </content>
+            </tabstrip-item>
+            <vc:admin-widget widget-zone="current_shopping_details_tabs" additional-data="Model"/>
+        </items>
+    </admin-tabstrip>
+</admin-page>

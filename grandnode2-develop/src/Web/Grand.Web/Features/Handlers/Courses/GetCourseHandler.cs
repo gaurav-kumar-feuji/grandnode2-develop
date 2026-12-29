@@ -1,0 +1,72 @@
+﻿using Grand.Business.Core.Interfaces.Marketing.Courses;
+using Grand.Business.Core.Interfaces.Storage;
+using Grand.Domain.Media;
+using Grand.Web.Extensions;
+using Grand.Web.Features.Models.Courses;
+using Grand.Web.Models.Course;
+using Grand.Mediator;
+
+namespace Grand.Web.Features.Handlers.Courses;
+
+public class GetCourseHandler : IRequestHandler<GetCourse, CourseModel>
+{
+    private readonly ICourseActionService _courseActionService;
+    private readonly ICourseLessonService _courseLessonService;
+    private readonly ICourseLevelService _courseLevelService;
+    private readonly ICourseSubjectService _courseSubjectService;
+
+    private readonly MediaSettings _mediaSettings;
+    private readonly IPictureService _pictureService;
+
+    public GetCourseHandler(
+        ICourseLevelService courseLevelService,
+        ICourseSubjectService courseSubjectService,
+        ICourseLessonService courseLessonService,
+        ICourseActionService courseActionService,
+        IPictureService pictureService,
+        MediaSettings mediaSettings)
+    {
+        _courseLevelService = courseLevelService;
+        _courseSubjectService = courseSubjectService;
+        _courseLessonService = courseLessonService;
+        _courseActionService = courseActionService;
+        _pictureService = pictureService;
+        _mediaSettings = mediaSettings;
+    }
+
+    public async Task<CourseModel> Handle(GetCourse request, CancellationToken cancellationToken)
+    {
+        var model = request.Course.ToModel(request.Language);
+        model.Level = (await _courseLevelService.GetById(request.Course.LevelId))?.Name;
+        model.PictureUrl = await _pictureService.GetPictureUrl(request.Course.PictureId,
+            _mediaSettings.CourseThumbPictureSize, false);
+
+        var subjects = await _courseSubjectService.GetByCourseId(request.Course.Id);
+        foreach (var item in subjects)
+            model.Subjects.Add(new CourseModel.Subject {
+                Id = item.Id,
+                Name = item.Name,
+                DisplayOrder = item.DisplayOrder
+            });
+
+        var lessons = (await _courseLessonService.GetByCourseId(request.Course.Id)).PublishedInReadingOrder(subjects);
+        var completed = await _courseActionService.GetCompletedLessonIds(request.Customer.Id, request.Course.Id);
+        foreach (var item in lessons)
+            model.Lessons.Add(new CourseModel.Lesson {
+                Id = item.Id,
+                SubjectId = item.SubjectId,
+                Name = item.Name,
+                ShortDescription = item.ShortDescription,
+                DisplayOrder = item.DisplayOrder,
+                PictureUrl = await _pictureService.GetPictureUrl(item.PictureId, _mediaSettings.LessonThumbPictureSize,
+                    false),
+                Approved = completed.Contains(item.Id)
+            });
+
+        model.TotalLessons = model.Lessons.Count;
+        model.CompletedLessons = model.Lessons.Count(x => x.Approved);
+        model.Approved = model.TotalLessons > 0 && model.CompletedLessons == model.TotalLessons;
+        model.ContinueLessonId = (model.Lessons.FirstOrDefault(x => !x.Approved) ?? model.Lessons.FirstOrDefault())?.Id;
+        return model;
+    }
+}

@@ -1,0 +1,43 @@
+using Grand.Business.Core.Interfaces.Customers;
+using Grand.Domain.Permissions;
+using Grand.Web.AdminShared.Controllers;
+using Grand.Web.AdminShared.Interfaces;
+using Grand.Domain.Vendors;
+using Grand.Web.Common.Security.Authorization;
+using Grand.Web.Common.Filters;
+using Grand.Web.Admin.Extensions;
+using Microsoft.AspNetCore.Mvc;
+using Grand.Web.Common.Localization;
+
+namespace Grand.Web.Admin.Controllers;
+
+[AuthorizeAdmin]
+[Area(Constants.AreaAdmin)]
+[AuthorizeMenu]
+[PermissionAuthorize(PermissionSystemName.VendorReviews)]
+[AutoValidateAntiforgeryToken]
+public class VendorReviewController(
+    IVendorViewModelService vendorViewModelService,
+    IVendorService vendorService,
+    IRequestTranslationService translationService,
+    IAdminDataScope<VendorReview> scope)
+    : BaseVendorReviewController(vendorViewModelService, vendorService, translationService, scope)
+{
+    public async Task<IActionResult> VendorSearchAutoComplete(string term)
+    {
+        const int searchTermMinimumLength = 3;
+        if (string.IsNullOrWhiteSpace(term) || term.Length < searchTermMinimumLength)
+            return Content("");
+
+        var vendors = await VendorService.SearchVendors(keywords: term);
+
+        var result = (from p in vendors
+                      select new
+                      {
+                          label = p.Name,
+                          vendorid = p.Id
+                      })
+            .ToList();
+        return Json(result);
+    }
+}

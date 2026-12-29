@@ -1,0 +1,4 @@
+﻿@* views/reservation-picker.js; the routes and labels come from the reservationQuickView island in ProductQuickView *@
+<template v-if="PopupQuickViewVueModal.ProductType == 20">
+    <reservation-picker :product="PopupQuickViewVueModal" :shopping-cart-item-id="PopupQuickViewVueModal.AddToCart.UpdatedShoppingCartItemId" :options="reservationQuickView"></reservation-picker>
+</template>

@@ -1,0 +1,42 @@
+﻿@{
+    //page title
+    ViewBag.Title = Loc["Admin.Configuration.EmailAccounts"];
+}
+
+<admin-page title="@Loc["Admin.Configuration.EmailAccounts"]" icon="bi-envelope">
+    <page-actions>
+        <a href="@Url.Action("Create", new { area = Constants.AreaAdmin })" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> @Loc["Admin.Common.AddNew"]
+        </a>
+        <vc:admin-widget widget-zone="email_account_list_buttons" additional-data="null"/>
+    </page-actions>
+
+    <admin-card flush>
+        <admin-grid id="email-accounts-grid"
+                    read-url="@Url.Action("List", "EmailAccount", new { area = Constants.AreaAdmin })"
+                    pager="Compact">
+            <grid-text name="markAsDefaultEmail" value="@Loc["Admin.Configuration.EmailAccounts.Fields.MarkAsDefaultEmail"]"/>
+            <grid-column field="Email" title="@Loc["Admin.Configuration.EmailAccounts.Fields.Email"]">
+                <cell-template>
+                    <a class="text-decoration-none" href="Edit/{{ Id }}">{{ Email }}</a>
+                </cell-template>
+            </grid-column>
+            <grid-column field="DisplayName" title="@Loc["Admin.Configuration.EmailAccounts.Fields.DisplayName"]"/>
+            <grid-column field="Host" title="@Loc["Admin.Configuration.EmailAccounts.Fields.Host"]"/>
+            <grid-column field="Id" title="@Loc["Admin.Configuration.EmailAccounts.Fields.IsDefaultEmailAccount"]">
+                <cell-template>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-grid-click="markAsDefaultEmailAccount">
+                    <i data-if="IsDefaultEmailAccount" class="bi bi-check-lg text-success" aria-hidden="true"></i>
+                    <i data-else class="bi bi-x-lg text-danger" aria-hidden="true"></i>
+                    {{ $texts.markAsDefaultEmail }}</button>
+                </cell-template>
+            </grid-column>
+        </admin-grid>
+    </admin-card>
+</admin-page>
+<script>
+    //a POST with the antiforgery token: the action does not answer a GET
+    function markAsDefaultEmailAccount(emailAccount) {
+        postLocation("@Url.Action("MarkAsDefaultEmail", "EmailAccount", new { area = Constants.AreaAdmin })/" + encodeURIComponent(emailAccount.Id));
+    }
+</script>

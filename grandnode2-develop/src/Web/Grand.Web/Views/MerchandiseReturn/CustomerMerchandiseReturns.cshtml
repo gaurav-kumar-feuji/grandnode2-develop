@@ -1,0 +1,88 @@
+﻿@using System.Globalization
+@model CustomerMerchandiseReturnsModel
+@inject IPageHeadBuilder pagebuilder
+@{
+    //a visitor without an account has no account pages to go to
+    Layout = Model.Guest ? "_SingleColumn" : "_TwoColumns";
+
+    //title
+    pagebuilder.AddTitleParts(Loc["Title.Account"]);
+}
+
+@if (!Model.Guest)
+{
+    @section left
+    {
+        @await Component.InvokeAsync("CustomerNavigation", new { selectedTabId = AccountNavigationEnum.MerchandiseReturns })
+    }
+}
+
+<div class="page account-page return-request-list-page ps-lg-3 pt-3 pt-lg-0">
+    <h1 class="h2 generalTitle">@Loc["Account.CustomerMerchandiseReturns"]</h1>
+    @if (Model.ReturnOrderId != null)
+    {
+        @* a guest who came with a return link: the order has items left to return *@
+        <div class="my-3">
+            <a class="btn btn-outline-info return-items-button" href="@Url.RouteUrl("MerchandiseReturn", new { orderId = Model.ReturnOrderId })">@Loc["Order.ReturnItems"]</a>
+        </div>
+    }
+    @if (Model.Items.Any())
+    {
+        <div class="table-responsive">
+            <table class="table hover-table">
+                <thead>
+                <tr>
+                    <th scope="col">@Loc["Account.CustomerMerchandiseReturns.Number"]</th>
+                    <th scope="col">@Loc["Account.CustomerMerchandiseReturns.Status"]</th>
+                    <th scope="col">@Loc["Account.CustomerMerchandiseReturns.Date"]</th>
+                    <th scope="col">@Loc["Account.CustomerMerchandiseReturns.Count"]</th>
+                    <th scope="col">@Loc["Account.CustomerMerchandiseReturns.Total"]</th>
+                    <th scope="col"></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <span>@item.ReturnNumber</span>
+                        </td>
+                        <td>
+                            <span class="@item.MerchandiseReturnStatus?.ToLower() badge status">@item.MerchandiseReturnStatus</span>
+                            @if (!string.IsNullOrEmpty(item.ReturnShippingMethod))
+                            {
+                                <small class="return-shipping-method d-block text-muted">@item.ReturnShippingMethod</small>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-inline-flex align-items-center flex-nowrap">
+                                <i class="b-icon bi bi-calendar2-check text-info mx-2" aria-hidden="true"></i>
+                                <small class="date text-muted">
+                                    <span>@item.CreatedOn.ToString(CultureInfo.InvariantCulture)</span>
+                                </small>
+                            </div>
+                        </td>
+                        <td>
+                            <span>@item.ProductsCount</span>
+                        </td>
+                        <td>
+                            <span>@item.ReturnTotal</span>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="location = ('@Url.RouteUrl("MerchandiseReturnDetails", new { merchandiseReturnId = item.Id })')">
+                                @Loc["Account.CustomerMerchandiseReturns.Details"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="no-data alert alert-info my-3">
+            @Loc["Account.CustomerMerchandiseReturns.NoMerchandiseReturns"]
+        </div>
+    }
+</div>

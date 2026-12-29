@@ -1,0 +1,99 @@
+﻿@model DiscountModel.AddVendorToDiscountModel
+@{
+    Layout = "";
+    //page title
+    ViewBag.Title = Loc["admin.marketing.Discounts.AppliedToVendors.AddNew"];
+}
+
+<form id="VendorAddPopup" asp-area="@Constants.AreaAdmin" asp-controller="Discount" asp-action="VendorAddPopup" method="post"
+      asp-route-DiscountId="@HtmlExtensions.HtmlEncodeSafe(Context.Request.Query["DiscountId"])"
+      asp-route-btnId="@HtmlExtensions.HtmlEncodeSafe(Context.Request.Query["btnId"])"
+      asp-route-formId="@HtmlExtensions.HtmlEncodeSafe(Context.Request.Query["formId"])">
+
+    <admin-popup title="@Loc["admin.marketing.Discounts.AppliedToVendors.AddNew"]" icon="bi-boxes">
+        <admin-filters id="search-vendors-filters" submit-id="search-vendors" secondary-submit="true">
+            <filters-search>
+                <admin-input asp-for="SearchVendorName"/>
+            </filters-search>
+            <admin-field asp-for="SearchVendorEmail"/>
+        </admin-filters>
+        <admin-card flush>
+            <admin-grid id="vendors-grid"
+                        read-url="@Url.Action("VendorAddPopupList", "Discount", new { area = Constants.AreaAdmin })"
+                        additional-data="additionalData"
+                        selectable="Checkbox"
+                        selection-name="SelectedVendorIds">
+                <grid-column field="Name" title="@Loc["Admin.Catalog.Vendors.Fields.Name"]"/>
+                <grid-column field="Email" title="@Loc["Admin.Catalog.Vendors.Fields.Email"]"/>
+            </admin-grid>
+        </admin-card>
+        <div class="grand-popup__actions">
+            <button class="btn btn-primary" type="submit" name="save">
+                <i class="bi bi-check-lg"></i> @Loc["Admin.Common.Save"]
+            </button>
+        </div>
+    </admin-popup>
+    <script>
+            var mfp = $.magnificPopup.instance;
+            $("#VendorAddPopup").submit(function (e) {
+                e.preventDefault();
+                var form = $(this);
+                var url = form.attr('action');
+                $.ajax({
+                    type: "POST",
+                    url: url,
+                    data: form.serialize(),
+                    success: function (data) {
+                        if (data == "") {
+                            mfp.close();
+                            $('#btnRefreshVendors').click();
+                        } else {
+                            $.magnificPopup.open({
+                                items: {
+                                    src: data,
+                                    type: 'inline'
+                                },
+                                callbacks: {
+                                    open: function () {
+                                        $('.mfp-wrap').removeAttr('tabindex');
+                                    }
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+            $('#search-vendors').click(function() {
+                var grid = GrandAdmin.grids.get('#vendors-grid');
+                grid.dataSource.page(1); //new search. Set page size to 1
+                //grid.dataSource.read(); we already loaded the grid above using "page" function
+                grid.clearSelection();
+                return false;
+            });
+
+            $("#@Html.IdFor(model => model.SearchVendorName)").keydown(function(event) {
+                if (event.keyCode == 13) {
+                    $("#search-vendors").click();
+                    return false;
+                }
+            });
+
+            $("#@Html.IdFor(model => model.SearchVendorEmail)").keydown(function(event) {
+                if (event.keyCode == 13) {
+                    $("#search-vendors").click();
+                    return false;
+                }
+            });
+
+        function additionalData() {
+            var data = {
+                SearchVendorName: $('#@Html.IdFor(model => model.SearchVendorName)').val(),
+                SearchVendorEmail: $('#@Html.IdFor(model => model.SearchVendorEmail)').val()
+            };
+            addAntiForgeryToken(data);
+            return data;
+        }
+
+    </script>
+
+</form>

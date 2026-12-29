@@ -1,0 +1,54 @@
+﻿@using Microsoft.AspNetCore.Mvc.Razor
+@model DeliveryDateModel
+
+@{
+    Func<int, HelperResult>
+        template = @<div class="grand-fields">
+            <admin-field asp-for="@Model.Locales[item].Name"/>
+            <input asp-for="@Model.Locales[item].LanguageId" type="hidden"/>
+        </div>;
+}
+
+<admin-tabstrip name="delivery-date-edit">
+    <items>
+        <tabstrip-item text="@Loc["Admin.Configuration.Shipping.DeliveryDates.Info"]" tab-index="0">
+            <content>
+                <div>
+
+                    <div asp-validation-summary="All"></div>
+                    <input asp-for="Id" type="hidden"/>
+                    <vc:admin-widget widget-zone="delivery_date_details_top" additional-data="Model"/>
+                    <input id="active-menu-item" type="hidden" value="/@Constants.AreaAdmin/Shipping/DeliveryDates"/>
+                    <admin-card>
+                        <localized-editor localized-template="@template" name="delivery-date-localized" language-ids="@Model.Locales.Select(c => c.LanguageId).ToList()">
+                            <div class="grand-fields">
+                                <admin-field asp-for="Name"/>
+                            </div>
+                        </localized-editor>
+                        <div class="grand-fields grand-fields--2col mt-3">
+                            <admin-field asp-for="ColorSquaresRgb">
+                                <admin-input asp-for="ColorSquaresRgb"/>
+                                <div id="color-picker"></div>
+                                <script>
+                    $(document).ready(function () {
+                        $('#color-picker').farbtastic('#@Html.IdFor(model => model.ColorSquaresRgb)');
+                    });
+                                </script>
+                            </admin-field>
+                            <admin-field asp-for="DisplayOrder" size="sm"/>
+                            <admin-field asp-for="StoreId" asp-items="Model.AvailableStores"/>
+                        </div>
+                    </admin-card>
+                    <vc:admin-widget widget-zone="delivery_date_details_bottom" additional-data="Model"/>
+                </div>
+            </content>
+        </tabstrip-item>
+        <tabstrip-item text="@Loc["Admin.Common.UserFields.Tab"]" tab-index="1">
+            <content>
+                <div>
+                    <partial name="Partials/UserFields" model="Model"/>
+                </div>
+            </content>
+        </tabstrip-item>
+    </items>
+</admin-tabstrip>

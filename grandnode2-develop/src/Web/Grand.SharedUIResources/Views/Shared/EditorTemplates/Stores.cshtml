@@ -1,0 +1,28 @@
+﻿@using System.Text.Json
+@using Grand.Infrastructure.Configuration
+@model string[]
+@inject AccessControlConfig AccessControlConfig
+@{
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+    var warnings = true;
+    if (ViewData["DisableIgnoreStoreWarnings"] is bool disableWarnings)
+    {
+        warnings = !disableWarnings;
+    }
+    //GrandAdmin.select (adminapp/src/ui/select.js, Tom Select) in place of the Kendo
+    //MultiSelect: this list box keeps its name, so the form posts what it posted before
+    var options = JsonSerializer.Serialize(new {
+        mode = "multiple",
+        url = Url.Action("Stores", "Search", new { area, stores = Model }),
+        textField = "Name",
+        valueField = "Id",
+        filter = "startswith",
+        values = Model ?? []
+    });
+}
+@Html.ListBoxFor(model => model, new List<SelectListItem>(), new { data_grand_select = options })
+
+@if (AccessControlConfig.IgnoreStoreLimitations && warnings)
+{
+    <div class="note note-info">@Loc["Admin.System.Warnings.IgnoreStoreLimitations"]</div>
+}

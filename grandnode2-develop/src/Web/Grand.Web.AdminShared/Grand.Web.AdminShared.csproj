@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <Import Project="..\..\Build\Grand.Common.props" />
+  <PropertyGroup>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Business\Grand.Business.Core\Grand.Business.Core.csproj" />
+    <ProjectReference Include="..\..\Core\Grand.Infrastructure\Grand.Infrastructure.csproj" />
+    <ProjectReference Include="..\Grand.Web.Common\Grand.Web.Common.csproj" />
+    <ProjectReference Include="..\Grand.SharedUIResources\Grand.SharedUIResources.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,73 @@
+﻿@using Grand.Business.Core.Interfaces.Checkout.Orders
+@using Grand.Web.Common.Security.Authorization
+@using Grand.Domain.Permissions
+@inject IContextAccessor contextAccessor
+@inject IRequestPermissionService permissionService
+@inject IShoppingCartService shoppingCartService
+@inject ShoppingCartSettings shoppingCartSettings
+@inject CatalogSettings catalogSettings
+@{
+    var shoppingCartTypes = new List<ShoppingCartType>
+    {
+        ShoppingCartType.ShoppingCart,
+        ShoppingCartType.Auctions
+    };
+    if (shoppingCartSettings.AllowOnHoldCart)
+        shoppingCartTypes.Add(ShoppingCartType.OnHoldCart);
+
+    var shoppingCartEnabled = await permissionService.Authorize(StandardPermission.EnableShoppingCart);
+    var wishlistEnabled = await permissionService.Authorize(StandardPermission.EnableWishlist);
+    var miniShoppingCartEnabled = shoppingCartSettings.MiniShoppingCartEnabled;
+
+    var cart = contextAccessor.WorkContext.CurrentCustomer.ShoppingCartItems.Any()
+        ? await shoppingCartService.GetCurrentCart(contextAccessor, [.. shoppingCartTypes, ShoppingCartType.Wishlist])
+        : [];
+
+    var shoppingCartItems = cart.Where(x => shoppingCartTypes.Contains(x.ShoppingCartTypeId)).Sum(x => x.Quantity);
+    var wishlistItems = cart.Where(x => x.ShoppingCartTypeId == ShoppingCartType.Wishlist).Sum(x => x.Quantity);
+}
+@if (catalogSettings.CompareProductsEnabled)
+{
+    <partial name="Partials/SidebarCompareProducts"/>
+}
+@if (wishlistEnabled || shoppingCartEnabled)
+{
+    @if (miniShoppingCartEnabled)
+    {
+        if (wishlistEnabled)
+        {
+            <partial name="Partials/SidebarWishlist" model="wishlistItems"/>
+        }
+
+        <partial name="Partials/SidebarShoppingCart" model="shoppingCartItems"/>
+    }
+    else
+    {
+        if (wishlistEnabled)
+        {
+            <li class="nav-item">
+                <a href="@Url.RouteUrl("Wishlist")" class="nav-link">
+                    <i class="b-icon bi bi-heart" :class="[darkMode ? 'text-white' : 'text-dark']" aria-hidden="true"></i>
+                    <div class="qty-indicator wishlist-qty" ref="wishlistQty" data-qty="@wishlistItems">@Loc["Wishlist.HeaderQuantity", wishlistItems]</div>
+                </a>
+            </li>
+        }
+
+        if (shoppingCartEnabled)
+        {
+            <li class="nav-item">
+                <a href="@Url.RouteUrl("ShoppingCart")" class="nav-link">
+                    <i class="b-icon bi bi-cart" :class="[darkMode ? 'text-white' : 'text-dark']" aria-hidden="true"></i>
+                    <span class="qty-indicator cart-qty">
+                        <template v-if="flycartindicator == null">
+                            @Loc["ShoppingCart.HeaderQuantity", shoppingCartItems]
+                        </template>
+                        <template v-else>
+                            {{flycartindicator}}
+                        </template>
+                    </span>
+                </a>
+            </li>
+        }
+    }
+}

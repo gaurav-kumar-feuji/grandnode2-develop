@@ -1,0 +1,13 @@
+﻿@using System.Text.Json
+@model string
+@{
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+    var options = JsonSerializer.Serialize(new {
+        url = Url.Action("Collection", "Search", new { area, collectionId = Model }),
+        placeholder = "Select collection...",
+        textField = "Name",
+        valueField = "Id",
+        filter = "startswith"
+    });
+}
+@Html.TextBoxFor(model => model, new { @class = "col-md-8", style = "width: 100%;", data_grand_select = options })

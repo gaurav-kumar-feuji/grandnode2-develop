@@ -1,0 +1,29 @@
+﻿using Grand.Business.Core.Interfaces.Common.Addresses;
+using Grand.Business.Core.Interfaces.Common.Directory;
+using Grand.Domain.Common;
+using Grand.Infrastructure;
+using Grand.Infrastructure.Validators;
+using Grand.Web.Models.Common;
+using Grand.Web.Models.Customer;
+using Grand.Web.Validators.Common;
+using Grand.Mediator;
+using Grand.Web.Common.Localization;
+
+namespace Grand.Web.Validators.Customer;
+
+public class CustomerAddressEditValidator : BaseGrandValidator<CustomerAddressEditModel>
+{
+    public CustomerAddressEditValidator(
+        IEnumerable<IValidatorConsumer<CustomerAddressEditModel>> validators,
+        IEnumerable<IValidatorConsumer<AddressModel>> addressValidators,
+        IMediator mediator, IAddressAttributeParser addressAttributeParser,
+        IRequestTranslationService translationService,
+        ICountryService countryService,
+        AddressSettings addressSettings,
+        IContextAccessor contextAccessor)
+        : base(validators)
+    {
+        RuleFor(x => x.Address).SetValidator(new AddressValidator(addressValidators, mediator, addressAttributeParser,
+            translationService, countryService, addressSettings, contextAccessor));
+    }
+}

@@ -1,0 +1,48 @@
+﻿using FluentValidation;
+using Grand.Business.Core.Interfaces.Catalog.Products;
+using Grand.Domain.Catalog;
+using Grand.Domain.Common;
+using Grand.Infrastructure.Models;
+using Grand.Infrastructure.Validators;
+using Grand.SharedKernel.Captcha;
+using Grand.Web.Common.Validators;
+using Grand.Web.Models.Catalog;
+using Grand.Web.Common.Localization;
+
+namespace Grand.Web.Validators.Catalog;
+
+public class ProductAskQuestionSimpleValidator : BaseGrandValidator<ProductAskQuestionSimpleModel>
+{
+    public ProductAskQuestionSimpleValidator(
+        IEnumerable<IValidatorConsumer<ProductAskQuestionSimpleModel>> validators,
+        IEnumerable<IValidatorConsumer<ICaptchaValidModel>> validatorsCaptcha,
+        CaptchaSettings captchaSettings, CatalogSettings catalogSettings,
+        IProductService productService,
+        IHttpContextAccessor contextAccessor, IGoogleReCaptchaValidator googleReCaptchaValidator,
+        IRequestTranslationService translationService)
+        : base(validators)
+    {
+        RuleFor(x => x.AskQuestionEmail).NotEmpty()
+            .WithMessage(translationService.GetResource("Products.AskQuestion.Email.Required"));
+        RuleFor(x => x.AskQuestionEmail).EmailAddress()
+            .WithMessage(translationService.GetResource("Common.WrongEmail"));
+        RuleFor(x => x.AskQuestionMessage).NotEmpty()
+            .WithMessage(translationService.GetResource("Products.AskQuestion.Message.Required"));
+        RuleFor(x => x.AskQuestionFullName).NotEmpty()
+            .WithMessage(translationService.GetResource("Products.AskQuestion.FullName.Required"));
+
+        if (captchaSettings.Enabled && captchaSettings.ShowOnAskQuestionPage)
+        {
+            RuleFor(x => x.Captcha).NotNull().WithMessage(translationService.GetResource("Account.Captcha.Required"));
+            RuleFor(x => x.Captcha)
+                .SetValidator(new CaptchaValidator(validatorsCaptcha, contextAccessor, googleReCaptchaValidator));
+        }
+
+        RuleFor(x => x).CustomAsync(async (x, context, _) =>
+        {
+            var product = await productService.GetProductById(x.Id);
+            if (product is not { Published: true } || !catalogSettings.AskQuestionOnProduct)
+                context.AddFailure("Product is disabled");
+        });
+    }
+}

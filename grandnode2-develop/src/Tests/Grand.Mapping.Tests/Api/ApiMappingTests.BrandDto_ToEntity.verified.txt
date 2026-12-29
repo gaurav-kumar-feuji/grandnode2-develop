@@ -1,0 +1,26 @@
+﻿{
+  Name: Nike,
+  Description: Sports brand,
+  Manufacturer: {
+    PostalAddress: One Bowerman Drive, Beaverton,
+    ElectronicAddress: safety@nike.example
+  },
+  ResponsiblePerson: {
+    Name: Nike EU Rep,
+    PostalAddress: Colosseum 1, Hilversum,
+    ElectronicAddress: https://eu-rep.example/contact
+  },
+  MetaTitle: Nike,
+  PageSize: 12,
+  AllowCustomersToSelectPageSize: true,
+  PageSizeOptions: 6, 12, 24,
+  ShowOnHomePage: true,
+  IncludeInMenu: false,
+  DefaultSort: -1,
+  Published: true,
+  DisplayOrder: 1,
+  LimitedToGroups: false,
+  SeName: nike,
+  LimitedToStores: false,
+  Id: brand-1
+}

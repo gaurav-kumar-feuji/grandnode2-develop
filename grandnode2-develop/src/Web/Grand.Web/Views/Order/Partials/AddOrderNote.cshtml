@@ -1,0 +1,34 @@
+﻿@model AddOrderNoteModel
+<div class="modal fade" id="ModalAddOrderNote" tabindex="-1" aria-hidden="true" vue-island="ordernote">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+    <button type="button" class="link-button modal-close" data-bs-dismiss="modal" aria-label="@Loc["Common.Close"]">
+        <i class="b-icon bi bi-x" aria-hidden="true"></i>
+    </button>
+    <h1 class="generalTitle h2 text-center">@Loc["Order.AddOrdernote"]</h1>
+    <validation-observer v-slot="{ handleSubmit }">
+        <form asp-route="AddOrderNote" asp-route-OrderId="@Model.OrderId" method="post" ref="form" v-on:submit.prevent="handleSubmit(formSubmit)">
+            <input asp-for="OrderId" type="hidden"/>
+            <div asp-validation-summary="All" class="message-error my-3"></div>
+            <fieldset>
+                <div class="form-fields">
+                    <div class="form-group">
+                        <validation-provider tag="div" rules="required" name="Note" v-slot="{ errors, classes }">
+                            <label asp-for="Note" class="col-form-label">@Loc["OrderNote.Fields.Title"]:</label>
+                            <textarea asp-for="Note" v-model="ordernote.Note" v-bind:class="[classes , 'form-control']" autofocus="autofocus" rows="4" data-val-required="@Loc["OrderNote.Fields.Title.Required"]" ></textarea>
+                            <span class="field-validation-error">{{ errors[0] }}</span>
+                        </validation-provider>
+                    </div>
+                </div>
+            </fieldset>
+            <div class="buttons text-start my-3">
+                <input type="submit" class="btn btn-info write-product-review-button" value="@Loc[" OrderNote.SubmitButton"]"/>
+            </div>
+        </form>
+    </validation-observer>
+</div>
+        </div>
+    </div>
+</div>
+<script type="application/json" data-grand-vm="state">@Json.Serialize(new { name = "ordernote", data = new { Note = "" } })</script>

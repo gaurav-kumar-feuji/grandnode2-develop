@@ -1,0 +1,281 @@
+﻿using Grand.Business.Core.Interfaces.Common.Directory;
+using Grand.Business.Core.Interfaces.Common.Security;
+using Grand.Data;
+using Grand.Domain.Customers;
+using Grand.Domain.Permissions;
+using Grand.Infrastructure.Caching;
+using Grand.Infrastructure.Caching.Constants;
+using Grand.Infrastructure.Extensions;
+using Grand.Mediator;
+
+namespace Grand.Business.Common.Services.Security;
+
+/// <summary>
+///     Permission service
+/// </summary>
+public class PermissionService : IPermissionService
+{
+    #region Ctor
+
+    /// <summary>
+    ///     Ctor
+    /// </summary>
+    /// <param name="permissionRepository">Permission repository</param>
+    /// <param name="permissionActionRepository">Permission action repository</param>
+    /// <param name="groupService">Group service</param>
+    /// <param name="cacheBase">Cache manager</param>
+    /// <param name="mediator">Mediator</param>
+    public PermissionService(
+        IRepository<Permission> permissionRepository,
+        IRepository<PermissionAction> permissionActionRepository,
+        IGroupService groupService,
+        ICacheBase cacheBase,
+        IMediator mediator)
+    {
+        _permissionRepository = permissionRepository;
+        _permissionActionRepository = permissionActionRepository;
+        _groupService = groupService;
+        _cacheBase = cacheBase;
+        _mediator = mediator;
+    }
+
+    #endregion
+
+    #region Utilities
+
+    /// <summary>
+    ///     Authorize permission
+    /// </summary>
+    /// <param name="permissionSystemName">Permission system name</param>
+    /// <param name="customerGroup">Customer group</param>
+    /// <returns>true - authorized; otherwise, false</returns>
+    protected virtual async Task<bool> Authorize(string permissionSystemName, CustomerGroup customerGroup)
+    {
+        if (string.IsNullOrEmpty(permissionSystemName))
+            return false;
+
+        var key = string.Format(CacheKey.PERMISSIONS_ALLOWED_KEY, customerGroup.Id, permissionSystemName);
+        return await _cacheBase.GetAsync(key, async () =>
+        {
+            var permissionRecord =
+                await _permissionRepository.FirstOrDefaultAsync(
+                    _permissionRepository.Table.Where(x => x.SystemName == permissionSystemName));
+            return permissionRecord?.CustomerGroups.Contains(customerGroup.Id) ?? false;
+        });
+    }
+
+    #endregion
+
+    #region Fields
+
+    private readonly IRepository<Permission> _permissionRepository;
+    private readonly IRepository<PermissionAction> _permissionActionRepository;
+    private readonly IGroupService _groupService;
+    private readonly ICacheBase _cacheBase;
+    private readonly IMediator _mediator;
+
+    #endregion
+
+    #region Methods
+
+    /// <summary>
+    ///     Delete a permission
+    /// </summary>
+    /// <param name="permission">Permission</param>
+    public virtual async Task DeletePermission(Permission permission)
+    {
+        ArgumentNullException.ThrowIfNull(permission);
+
+        await _permissionRepository.DeleteAsync(permission);
+
+        await _mediator.EntityDeleted(permission);
+    }
+
+    /// <summary>
+    ///     Gets a permission
+    /// </summary>
+    /// <param name="permissionId">Permission identifier</param>
+    /// <returns>Permission</returns>
+    public virtual Task<Permission?> GetPermissionById(string? permissionId)
+    {
+        return _permissionRepository.GetByIdAsync(permissionId);
+    }
+
+    /// <summary>
+    ///     Gets a permission
+    /// </summary>
+    /// <param name="systemName">Permission system name</param>
+    /// <returns>Permission</returns>
+    public virtual async Task<Permission?> GetPermissionBySystemName(string? systemName)
+    {
+        if (string.IsNullOrWhiteSpace(systemName))
+            return await Task.FromResult<Permission?>(null);
+
+        var query = from pr in _permissionRepository.Table
+            where pr.SystemName == systemName
+            select pr;
+
+        return await _permissionRepository.FirstOrDefaultAsync(query);
+    }
+
+    /// <summary>
+    ///     Gets all permissions
+    /// </summary>
+    /// <returns>Permissions</returns>
+    public virtual async Task<IList<Permission>> GetAllPermissions()
+    {
+        var query = from pr in _permissionRepository.Table
+            orderby pr.Name
+            select pr;
+        return await _permissionRepository.ToListAsync(query);
+    }
+
+    /// <summary>
+    ///     Inserts a permission
+    /// </summary>
+    /// <param name="permission">Permission</param>
+    public virtual async Task InsertPermission(Permission permission)
+    {
+        ArgumentNullException.ThrowIfNull(permission);
+
+        await _permissionRepository.InsertAsync(permission);
+
+        await _mediator.EntityInserted(permission);
+    }
+
+    /// <summary>
+    ///     Updates the permission
+    /// </summary>
+    /// <param name="permission">Permission</param>
+    public virtual async Task UpdatePermission(Permission permission)
+    {
+        ArgumentNullException.ThrowIfNull(permission);
+
+        await _permissionRepository.UpdateAsync(permission);
+
+        await _mediator.EntityUpdated(permission);
+    }
+
+    /// <summary>
+    ///     Authorize permission
+    /// </summary>
+    /// <param name="permission">Permission</param>
+    /// <param name="customer">Customer</param>
+    /// <returns>true - authorized; otherwise, false</returns>
+    public virtual async Task<bool> Authorize(Permission permission, Customer? customer)
+    {
+        if (permission == null)
+            return false;
+
+        if (customer == null)
+            return false;
+
+        return await Authorize(permission.SystemName, customer);
+    }
+
+    /// <summary>
+    ///     Authorize permission
+    /// </summary>
+    /// <param name="permissionSystemName">Permission system name</param>
+    /// <param name="customer">Customer</param>
+    /// <returns>true - authorized; otherwise, false</returns>
+    public virtual async Task<bool> Authorize(string? permissionSystemName, Customer? customer)
+    {
+        if (string.IsNullOrEmpty(permissionSystemName))
+            return false;
+
+        if (customer == null)
+            return false;
+
+        var customerGroups = await _groupService.GetAllByIds(customer.Groups.ToArray());
+        foreach (var group in customerGroups)
+            if (await Authorize(permissionSystemName, group))
+                //yes, we have such permission
+                return true;
+
+        //no permission found
+        return false;
+    }
+
+    /// <summary>
+    ///     Gets a permission action
+    /// </summary>
+    /// <param name="systemName">Permission system name</param>
+    /// <param name="customerGroupId">Customer group ident</param>
+    /// <returns>Permission action</returns>
+    public virtual async Task<IList<PermissionAction>> GetPermissionActions(string systemName, string customerGroupId)
+    {
+        return await _permissionActionRepository.ToListAsync(_permissionActionRepository.Table
+            .Where(x => x.SystemName == systemName && x.CustomerGroupId == customerGroupId));
+    }
+
+    /// <summary>
+    ///     Inserts a permission action record
+    /// </summary>
+    /// <param name="permissionAction">Permission action</param>
+    public virtual async Task InsertPermissionAction(PermissionAction permissionAction)
+    {
+        ArgumentNullException.ThrowIfNull(permissionAction);
+
+        //insert
+        await _permissionActionRepository.InsertAsync(permissionAction);
+        //event notification
+        await _mediator.EntityInserted(permissionAction);
+    }
+
+    /// <summary>
+    ///     Inserts a permission action record
+    /// </summary>
+    /// <param name="permissionAction">Permission action</param>
+    public virtual async Task DeletePermissionAction(PermissionAction permissionAction)
+    {
+        ArgumentNullException.ThrowIfNull(permissionAction);
+
+        //delete
+        await _permissionActionRepository.DeleteAsync(permissionAction);
+        //event notification
+        await _mediator.EntityDeleted(permissionAction);
+    }
+
+    /// <summary>
+    ///     Authorize permission for action
+    /// </summary>
+    /// <param name="permissionSystemName">Permission system name</param>
+    /// <param name="permissionActionName">Permission action name</param>
+    /// <param name="customer">Customer</param>
+    /// <returns>true - authorized; otherwise, false</returns>
+    public virtual async Task<bool> AuthorizeAction(string permissionSystemName, string permissionActionName,
+        Customer customer)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+
+        if (string.IsNullOrEmpty(permissionSystemName) || string.IsNullOrEmpty(permissionActionName))
+            return false;
+
+        var authorized = false;
+        var customerGroups = await _groupService.GetAllByIds(customer.Groups.ToArray());
+        foreach (var group in customerGroups)
+        {
+            if (!await Authorize(permissionSystemName, group))
+                continue;
+
+            authorized = true;
+
+            var key = string.Format(CacheKey.PERMISSIONS_ALLOWED_ACTION_KEY, group.Id, permissionSystemName,
+                permissionActionName);
+            var permissionAction = await _cacheBase.GetAsync(key, async () =>
+            {
+                return await _permissionActionRepository.FirstOrDefaultAsync(_permissionActionRepository.Table
+                    .Where(x =>
+                        x.SystemName == permissionSystemName && x.CustomerGroupId == group.Id &&
+                        x.Action == permissionActionName));
+            });
+            if (permissionAction != null)
+                return false;
+        }
+
+        return authorized;
+    }
+
+    #endregion
+}

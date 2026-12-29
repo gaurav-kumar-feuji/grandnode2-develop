@@ -1,0 +1,78 @@
+﻿@using Grand.Web.Common.Security.Authorization
+@using Grand.Domain.Permissions
+@model CustomerModel
+@inject AdminAreaSettings adminAreaSettings
+@inject IRequestPermissionService permissionService
+@{
+    var defaultGridPageSize = adminAreaSettings.DefaultGridPageSize;
+    var gridPageSizes = adminAreaSettings.GridPageSizes;
+
+    if (Model.ShowMessageContactForm)
+    {
+        <div class="grand-card">
+            <div class="grand-card__header">
+                <h2 class="grand-card__title">@Loc["Admin.System.ContactForm"]</h2>
+            </div>
+            <div class="grand-card__body grand-card__body--flush">
+                <admin-grid id="contactform-grid"
+                            read-url="@Url.Action("ContactFormList", "CustomerContactForm", new { customerId = Model.Id, area = Constants.AreaAdmin })"
+                            page-size="@(defaultGridPageSize)"
+                            page-sizes="@(gridPageSizes)"
+                            auto-bind="false">
+                    <grid-text name="view" value="@Loc["admin.common.view"]"/>
+                    <grid-column field="CreatedOn" title="@Loc["Admin.System.ContactForm.Fields.CreatedOn"]" width="100" format="{0:G}"/>
+                    @if (!adminAreaSettings.HideStoreColumn)
+                    {
+                        <grid-column field="Store" title="@Loc["Admin.System.ContactForm.Fields.Store"]" width="100"/>
+                    }
+                    <grid-column field="Email" title="@Loc["Admin.System.ContactForm.Fields.FullName"]" width="150"/>
+                    <grid-column field="IpAddress" title="@Loc["Admin.System.ContactForm.Fields.IpAddress"]" width="50"/>
+                    <grid-column field="Subject" title="@Loc["Admin.System.ContactForm.Fields.Subject"]" width="300"/>
+                    <grid-column field="Id" title="@Loc["Admin.Common.View"]" width="30">
+                        <cell-template>
+                            <a class="text-decoration-none" href="@Url.Action("Details", "ContactForm", new { area = Constants.AreaAdmin })/{{ Id }}">{{ $texts.view }}</a>
+                        </cell-template>
+                    </grid-column>
+                </admin-grid>
+            </div>
+        </div>
+    }
+
+    @if (await permissionService.Authorize(PermissionSystemName.MessageQueue) && !string.IsNullOrEmpty(Model.Email))
+    {
+        <div class="grand-card">
+            <div class="grand-card__header">
+                <h2 class="grand-card__title">@Loc["Admin.System.QueuedEmails"]</h2>
+            </div>
+            <div class="grand-card__body grand-card__body--flush">
+                <admin-grid id="queuedEmails-grid"
+                            read-url="@Url.Action("QueuedEmailList", "QueuedEmail", new { area = Constants.AreaAdmin })"
+                            additional-data="queadditionalData"
+                            auto-bind="false">
+                    <grid-column field="Subject" title="@Loc["Admin.System.QueuedEmails.Fields.Subject"]" width="300">
+                        <cell-template>
+                            <a class="text-decoration-none" href="@Url.Action("Edit", "QueuedEmail", new { area = Constants.AreaAdmin })/{{ Id }}">{{ Subject }}</a>
+                        </cell-template>
+                    </grid-column>
+                    <grid-column field="CreatedOn" title="@Loc["Admin.System.QueuedEmails.Fields.CreatedOn"]" width="100" format="{0:G}"/>
+                    <grid-column field="SentOn" title="@Loc["Admin.System.QueuedEmails.Fields.SentOn"]" width="100" format="{0:G}"/>
+                    <grid-column field="PriorityName" title="@Loc["Admin.System.QueuedEmails.Fields.Priority"]" width="50"/>
+                </admin-grid>
+            </div>
+        </div>
+        <script>
+            function queadditionalData() {
+                var data = {
+                    SearchToEmail: $('#@Html.IdFor(model => model.Email)').val(),
+                    SearchStartDate: '',
+                    SearchEndDate: '',
+                    SearchFromEmail: '',
+                    SearchLoadNotSent: false,
+                    SearchMaxSentTries: 10
+                };
+                addAntiForgeryToken(data);
+                return data;
+            }
+        </script>
+    }
+}

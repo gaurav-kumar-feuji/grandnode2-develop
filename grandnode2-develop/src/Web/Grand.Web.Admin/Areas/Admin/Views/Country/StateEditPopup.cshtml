@@ -1,0 +1,41 @@
+﻿@model StateProvinceModel
+@{
+    Layout = "";
+}
+<form id="StateEditPopup" asp-area="@Constants.AreaAdmin" asp-controller="Country" asp-action="StateEditPopup"
+      asp-route-countryId="@HtmlExtensions.HtmlEncodeSafe(Context.Request.Query["countryId"])">
+    <admin-popup title="@Loc["Admin.Configuration.Countries.States.EditStateDetails"]" icon="bi-globe">
+        <partial name="Partials/CreateOrUpdateState" model="Model"/>
+    </admin-popup>
+    <script>
+        var mfp = $.magnificPopup.instance;
+        $("#StateEditPopup").submit(function (e) {
+            e.preventDefault();
+            var form = $(this);
+            var url = form.attr('action');
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: form.serialize(),
+                success: function (data) {
+                    if (data == "") {
+                        mfp.close();
+                        $('#btnRefresh').click();
+                    } else {
+                        $.magnificPopup.open({
+                            items: {
+                                src: data,
+                                type: 'inline'
+                            },
+                            callbacks: {
+                                open: function () {
+                                    $('.mfp-wrap').removeAttr('tabindex');
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        });
+    </script>
+</form>

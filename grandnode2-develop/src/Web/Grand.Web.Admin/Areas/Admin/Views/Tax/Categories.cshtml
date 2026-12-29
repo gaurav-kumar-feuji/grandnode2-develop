@@ -1,0 +1,32 @@
+@model TaxCategoryListModel
+@{
+    //page title
+    ViewBag.Title = Loc["Admin.Configuration.Tax.Categories"];
+}
+
+@* the grid edits inline; its Add new moves into the card header (grid.js) *@
+<admin-page title="@Loc["Admin.Configuration.Tax.Categories"]" icon="bi-cash">
+    <page-actions>
+        <audit-history entity-type="TaxCategory"/>
+        <vc:admin-widget widget-zone="tax_category_list_buttons" additional-data="null"/>
+    </page-actions>
+
+    <admin-card flush>
+        <admin-grid id="tax-categories-grid"
+                    controller="Tax"
+                    read-action="Categories"
+                    create-action="CategoryAdd"
+                    update-action="CategoryUpdate"
+                    destroy-action="CategoryDelete"
+                    pager="Compact"
+                    edit-mode="Inline"
+                    confirm-destroy="true">
+            <grid-toolbar-create/>
+            <grid-column field="Name" title="@Loc["Admin.Configuration.Tax.Categories.Fields.Name"]" width="250" editor="Text"/>
+            <grid-column field="DisplayOrder" title="@Loc["Admin.Configuration.Tax.Categories.Fields.DisplayOrder"]" width="100" format="{0:0}" editor="Integer" default-value="0"/>
+            <grid-column field="StoreId" title="@Loc["Admin.Configuration.Tax.Categories.Fields.Store"]" width="200"
+                         editor="Select" options="Model.AvailableStores" text-field="StoreName" default-value=""/>
+            <grid-commands edit="true" destroy="true" width="200"/>
+        </admin-grid>
+    </admin-card>
+</admin-page>

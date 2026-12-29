@@ -1,0 +1,27 @@
+﻿@{
+    //page title
+    ViewBag.Title = Loc["Admin.Configuration.Stores"];
+}
+
+<admin-page title="@Loc["Admin.Configuration.Stores"]" icon="bi-cart">
+    <page-actions>
+        <a href="@Url.Action("Create", new { area = Constants.AreaAdmin })" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> @Loc["Admin.Common.AddNew"]
+        </a>
+        <vc:admin-widget widget-zone="store_list_buttons" additional-data="null"/>
+    </page-actions>
+
+    <admin-card flush>
+        <admin-grid id="stores-grid"
+                    read-url="@Url.Action("List", "Store", new { area = Constants.AreaAdmin })"
+                    pager="Compact">
+            <grid-column field="Name" title="@Loc["Admin.Configuration.Stores.Fields.Name"]">
+                <cell-template>
+                    <a class="text-decoration-none" href="Edit/{{ Id }}">{{ Name }}</a>
+                </cell-template>
+            </grid-column>
+            <grid-column field="Url" title="@Loc["Admin.Configuration.Stores.Fields.Url"]"/>
+            <grid-column field="DisplayOrder" title="@Loc["Admin.Configuration.Stores.Fields.DisplayOrder"]"/>
+        </admin-grid>
+    </admin-card>
+</admin-page>

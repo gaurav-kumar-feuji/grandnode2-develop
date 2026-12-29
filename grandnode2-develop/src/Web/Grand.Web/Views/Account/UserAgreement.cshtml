@@ -1,0 +1,18 @@
+﻿@model UserAgreementModel
+@{
+    Layout = "_SingleColumn";
+}
+<script type="application/json" data-grand-vm="enableWhenChecked">{"elements":{"checkboxId":"agreement-agree","targetId":"continue-downloading"}}</script>
+<div class="page user-agreement-page">
+    <h1 class="generalTitle h2 text-xs-center">@Loc["DownloadableProducts.UserAgreement"]</h1>
+    <div class="terms-of-agreement text-xs-center">
+        <label class="form-check">
+            <input id="agreement-agree" class="form-check-input" type="checkbox" value="@Loc["DownloadableProducts.IAgree"]"/>
+            <span class="form-check-label"></span>
+            <span class="custom-control-description">@Html.Raw(Model.UserAgreementText)</span>
+        </label>
+    </div>
+    <div class="buttons text-xs-center generalMarginSupporter">
+        <input type="submit" id="continue-downloading" class="btn btn-success user-agreement-button disabled" value="@Loc["Common.Continue"]" onclick="location = ('@Url.RouteUrl("GetDownload", new { orderItemId = Model.OrderItemGuid, agree = true })')"/>
+    </div>
+</div>

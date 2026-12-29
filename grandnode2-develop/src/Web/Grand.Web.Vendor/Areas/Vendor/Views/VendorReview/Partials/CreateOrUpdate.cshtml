@@ -1,0 +1,30 @@
+﻿@model VendorReviewModel
+@Html.ValidationSummary(false)
+<input asp-for="Id" type="hidden"/>
+@* the admin review screen minus the vendor, which is always the signed-in one, and minus the
+   link to the customer, whom a vendor cannot open *@
+<admin-card>
+    <div class="grand-facts">
+        <div>
+            <admin-label asp-for="CustomerInfo" asp-display-hint="false" class="grand-fact__label"/>
+            <div class="grand-fact__value">@Model.CustomerInfo</div>
+        </div>
+        <div>
+            <admin-label asp-for="Rating" asp-display-hint="false" class="grand-fact__label"/>
+            <div class="grand-fact__value">@Model.Rating</div>
+        </div>
+        <div>
+            <admin-label asp-for="CreatedOn" asp-display-hint="false" class="grand-fact__label"/>
+            <div class="grand-fact__value">@Model.CreatedOn</div>
+        </div>
+    </div>
+</admin-card>
+<admin-card>
+    <div class="grand-fields">
+        <admin-field asp-for="Title"/>
+        <admin-field asp-for="ReviewText">
+            <admin-textarea asp-for="ReviewText"></admin-textarea>
+        </admin-field>
+        <admin-field asp-for="IsApproved"/>
+    </div>
+</admin-card>

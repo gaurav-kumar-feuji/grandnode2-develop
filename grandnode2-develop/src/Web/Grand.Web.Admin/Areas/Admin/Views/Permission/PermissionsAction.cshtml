@@ -1,0 +1,46 @@
+﻿@model PermissionActionModel
+@{
+    Layout = "";
+    //page title
+    ViewBag.Title = Loc["Admin.Configuration.Permissions"];
+}
+<form id="PermissionsAction" asp-area="@Constants.AreaAdmin" asp-controller="Permission" asp-action="PermissionsAction" method="post">
+    <input asp-for="SystemName" type="hidden"/>
+    <input asp-for="CustomerGroupId" type="hidden"/>
+    <admin-popup title="@Loc["Admin.Configuration.Permissions.Actions"]" icon="bi-person-badge">
+        <p class="text-body-secondary">@Model.PermissionName - @Model.CustomerGroupName</p>
+        <div class="grand-fields grand-fields--2col">
+            @foreach (var action in Model.AvailableActions)
+            {
+                <label class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" name="SelectedActions" value="@action" checked="@(!Model.DeniedActions.Contains(action))"/>
+                    <span class="form-check-label">@action</span>
+                </label>
+            }
+        </div>
+        <div class="grand-popup__actions">
+            <button class="btn btn-primary" type="submit" name="save">
+                <i class="bi bi-check-lg"></i> @Loc["Admin.Common.Save"]
+            </button>
+        </div>
+    </admin-popup>
+    <script>
+        var mfp = $.magnificPopup.instance;
+        $("#PermissionsAction").submit(function (e) {
+            e.preventDefault();
+            var form = $(this);
+            var url = form.attr('action');
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: form.serialize(),
+                success: function (data) {
+                    mfp.close();
+                },
+                error: function (xhr, ajaxOptions, thrownError) {
+                    alert(xhr.status === 404 ? xhr.responseText : thrownError);
+                }
+            });
+        });
+    </script>
+</form>

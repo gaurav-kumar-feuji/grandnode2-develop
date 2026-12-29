@@ -1,0 +1,110 @@
+@model ProductModel
+@using Grand.Domain.Catalog
+@{
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+    var batches = Model.InventoryTrackingModeId == InventoryTrackingMode.Batch;
+}
+@* the stock of each bucket: what batches or serial numbers hold, and what is still without them *@
+<admin-card flush>
+    <card-actions>
+        <a class="btn btn-outline-secondary btn-sm"
+           href="@Url.Action(batches ? "Batches" : "SerialNumbers", "ProductUnit", new { area, productId = Model.Id })">
+            <i class="bi bi-list-ul"></i> @Loc[batches ? "Admin.Inventory.Units.Batches" : "Admin.Inventory.Units.SerialNumbers"]
+        </a>
+    </card-actions>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+            <tr>
+                <th>@Loc["Admin.Inventory.Documents.Fields.Warehouse"]</th>
+                <th>@Loc["Admin.Catalog.Products.StockHistory.Combination"]</th>
+                <th class="text-end">@Loc["Admin.Inventory.StockAtDate.Fields.Stock"]</th>
+                <th class="text-end">@Loc["Admin.Inventory.Units.Fields.Assigned"]</th>
+                <th class="text-end">@Loc["Admin.Inventory.Units.Fields.Pool"]</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var bucket in Model.UnitBuckets)
+            {
+                <tr class="@(bucket.Units.Count > 0 ? "border-bottom-0" : "")">
+                    <td class="fw-semibold">@bucket.Warehouse</td>
+                    <td>@bucket.Combination</td>
+                    <td class="text-end">@bucket.Stock</td>
+                    <td class="text-end">@bucket.Assigned</td>
+                    <td class="text-end">@bucket.Pool</td>
+                </tr>
+                @* what the bucket holds, right under it: batches with their quantities and expiry, or serial numbers *@
+                @if (bucket.Units.Count > 0)
+                {
+                    <tr>
+                        <td colspan="5" class="ps-4 pt-0">
+                            @if (batches)
+                            {
+                                <table class="table table-sm table-borderless align-middle mb-0">
+                                    <thead>
+                                    <tr class="text-body-secondary small">
+                                        <th class="fw-normal">@Loc["Admin.Inventory.Units.Fields.BatchNumber"]</th>
+                                        <th class="fw-normal text-end">@Loc["Admin.Inventory.Documents.Fields.Quantity"]</th>
+                                        <th class="fw-normal">@Loc["Admin.Inventory.Units.Fields.ExpiryDate"]</th>
+                                        <th class="fw-normal">@Loc["Admin.Inventory.Units.Fields.Location"]</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach (var unit in bucket.Units)
+                                    {
+                                        <tr>
+                                            <td><a class="text-decoration-none" href="@Url.Action("Batch", "ProductUnit", new { area, id = unit.Id })">@unit.Number</a></td>
+                                            <td class="text-end">@unit.Quantity</td>
+                                            <td>
+                                                @unit.ExpiryDate?.ToShortDateString()
+                                                @if (unit.ExpiryStatus is BatchExpiryStatus.Expired or BatchExpiryStatus.Expiring)
+                                                {
+                                                    <span class="badge @(unit.ExpiryStatus == BatchExpiryStatus.Expired ? "text-bg-danger" : "text-bg-warning")">
+                                                        @EnumTranslationService.GetTranslationEnum(unit.ExpiryStatus.Value)
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>@unit.Location</td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            }
+                            else
+                            {
+                                @* one number a row, as they are read off the shelf *@
+                                <table class="table table-sm table-borderless align-middle mb-0">
+                                    <thead>
+                                    <tr class="text-body-secondary small">
+                                        <th class="fw-normal">@Loc["Admin.Inventory.Units.Fields.SerialNumber"]</th>
+                                        <th class="fw-normal">@Loc["Admin.Inventory.Units.Fields.Location"]</th>
+                                        <th class="fw-normal">@Loc["Admin.Inventory.Units.Fields.ReceivedOn"]</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach (var unit in bucket.Units)
+                                    {
+                                        <tr>
+                                            <td><a class="text-decoration-none" href="@Url.Action("SerialNumber", "ProductUnit", new { area, id = unit.Id })">@unit.Number</a></td>
+                                            <td>@unit.Location</td>
+                                            <td>@unit.ReceivedOn?.ToShortDateString()</td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                                @if (bucket.MoreUnits > 0)
+                                {
+                                    <a class="small text-decoration-none"
+                                       href="@Url.Action("SerialNumbers", "ProductUnit", new { area, productId = Model.Id })">
+                                        @string.Format(Loc["Admin.Inventory.Units.MoreSerialNumbers"].Value, bucket.MoreUnits)
+                                    </a>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</admin-card>

@@ -1,0 +1,8 @@
+﻿{
+  IsApproved: true,
+  Title: Great product,
+  ReviewText: Really impressed!,
+  ReplyText: Thank you!,
+  ConfirmedPurchase: false,
+  Id: ObjectId_1
+}

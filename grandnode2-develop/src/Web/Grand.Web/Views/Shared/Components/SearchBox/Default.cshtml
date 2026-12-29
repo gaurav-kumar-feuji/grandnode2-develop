@@ -1,0 +1,154 @@
+﻿@using Grand.Domain.Blogs
+@model SearchBoxModel
+@inject BlogSettings blogSettings
+@inject IContextAccessor contextAccessor
+@{
+    var lang = contextAccessor.WorkContext.WorkingLanguage.LanguageCulture;
+}
+<div id="searchBoxContainer" vue-island="searchbox">
+    <button type="button" class="link-button modal-close" data-bs-dismiss="modal" aria-label="@Loc["Common.Close"]">
+        <i class="b-icon bi bi-x" aria-hidden="true"></i>
+    </button>
+    <validation-observer v-slot="{ handleSubmit }">
+        <form asp-route="ProductSearch" method="get" id="small-search-box-form" ref="searchForm" v-on:submit.prevent="handleSubmit(searchbox.formSubmit)" class="searchBox w-100">
+            <validation-provider tag="div" rules="required|min:@(Model.SearchTermMinimumLength)" name="q" v-slot="{ errors, classes }">
+                <input type="hidden" asp-for="Box" value="true"/>
+                <label for="small-searchterms" class="visually-hidden">@Loc["Search.SearchBox.Tooltip"]</label>
+                <div class="input-group flex-row">
+                    <input minlength="@(Model.SearchTermMinimumLength)" maxlength="20"
+                           data-val-required="@string.Format(Loc["search.searchtermminimumlengthisncharacters"], Model.SearchTermMinimumLength)"
+                           data-val-min="@string.Format(Loc["search.searchtermminimumlengthisncharacters"], Model.SearchTermMinimumLength)"
+                           @if (Model.AutoCompleteEnabled)
+                           {
+                               <text> @@input="searchbox.autocompleteVue()" </text>
+                           }
+                           v-model="searchbox.text" type="search" name="q" ref="searchBoxInput" class="form-control search-box-text" id="small-searchterms" :placeholder="searchbox.placeholder">
+                    <span class="field-validation-error">{{ errors[0] }}</span>
+                    @if (Model.AvailableCategories.Any())
+                    {
+                        <select asp-for="SearchCategoryId" asp-items="Model.AvailableCategories" class="search-box-select form-select input-group-addon" v-pre></select>
+                    }
+                    @await Component.InvokeAsync("Widget", new { widgetZone = "searchbox_before_search_button" })
+
+                    <div class="input-group-append">
+                        @if (Model.VoiceNavigatioEnabled)
+                        {
+                            <button id="voiceSearchButton"
+                                    v-if="searchbox.allowed"
+                                    @@touchstart="searchbox.recording = true"
+                                    @@touchcancel="searchbox.recording = false; hideTooltip($event.currentTarget)"
+                                    @@touchend="searchbox.recording = false; hideTooltip($event.currentTarget)"
+                                    @@mousedown="searchbox.recording = true"
+                                    @@mouseup="searchbox.recording = false"
+                                    @@mouseleave="searchbox.recording = false"
+                                    data-bs-toggle="tooltip" data-bs-placement="bottom" :title="searchbox.micMessage" ref="micBtn" type="button" v-bind:class="[{ focus: searchbox.recording }, 'btn btn-link']">
+                                <template v-if="searchbox.recording">
+                                    <i class="b-icon bi bi-mic text-info" aria-hidden="true"></i>
+                                </template>
+                                <template v-else>
+                                    <i class="b-icon bi bi-mic-mute text-danger" aria-hidden="true"></i>
+                                </template>
+                            </button>
+                        }
+                        <button type="submit" class="btn btn-link search-box-button float-sm-end d-inline-flex align-items-center">
+                            <span class="visually-hidden">@Loc["Search.SearchBox.Tooltip"]</span>
+                            <i class="b-icon bi bi-search" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <small v-if="searchbox.recording" class="annotation form-text text-muted w-100">@Loc["search.voice.annotation"]</small>
+                </div>
+            </validation-provider>
+            <template v-if="searchbox.searchitems !== null">
+                <div id="adv_search" class="advanced-search-results" onclick="StopPropagation(event)">
+                    <div class="col-12">
+                        <div class="row">
+                            <div class="col-md-6 col-12">
+                                <h5 class="title">@Loc["search.category"]</h5>
+                                <div v-if="searchbox.searchcategories.length">
+                                    <ul class="list px-0">
+                                        <li v-for="item in searchbox.searchcategories">
+                                            <h6 class="mb-0">
+                                                <a :href="item.Url">{{item.Label}}</a>
+                                            </h6>
+                                            <p v-if="item.Desc">{{item.Desc}}</p>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <ul v-else class="px-0 mb-1">
+                                    <li class="alert alert-info">@Loc["search.noresultstextcategory"]</li>
+                                </ul>
+                                <h5 class="title">@Loc["search.brand"]</h5>
+                                <div v-if="searchbox.searchbrands.length">
+                                    <ul class="list px-0">
+                                        <li v-for="item in searchbox.searchbrands">
+                                            <h6 class="mb-0">
+                                                <a :href="item.Url">{{item.Label}}</a>
+                                            </h6>
+                                            <p v-if="item.Desc">{{item.Desc}}</p>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <ul v-else class="px-0 mb-1">
+                                    <li class="alert alert-info">@Loc["search.noresultstextbrand"]</li>
+                                </ul>
+                                @if (blogSettings.ShowBlogPostsInSearchAutoComplete)
+                                {
+                                    <h5 class="title">@Loc["search.blog"]</h5>
+                                    <div v-if="searchbox.searchblog.length">
+                                        <ul class="list px-0">
+                                            <li v-for="item in searchbox.searchblog">
+                                                <h6 class="mb-0">
+                                                    <a :href="item.Url">{{item.Label}}</a>
+                                                </h6>
+                                                <p v-if="item.Desc">{{item.Desc}}</p>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <ul v-else class="px-0 mb-1">
+                                        <li class="alert alert-info">@Loc["search.noresultstextblog"]</li>
+                                    </ul>
+                                }
+                            </div>
+                            <div class="col-md-6 col-12 products">
+                                <h5 class="title">@Loc["search.products"]</h5>
+                                <div v-if="searchbox.searchproducts.length">
+                                    <ul class="list px-0">
+                                        <li class="media" v-for="item in searchbox.searchproducts">
+                                            <div class="media-aside" v-if="item.PictureUrl">
+                                                <img class="img-fluid" alt="placeholder" :src="item.PictureUrl"/>
+                                            </div>
+                                            <div class="media-body">
+                                                <h6 class="mb-0">
+                                                    <a :href="item.Url">{{item.Label}}</a>
+                                                </h6>
+                                                <b-form-rating class="p-0" variant="warning" no-border size="sm" show-value precision="2" readonly inline :value="item.Rating"></b-form-rating>
+                                                <div v-if="item.Price" class="price">{{item.Price}}</div>
+                                                <p v-html="item.Desc" class="mt-1 mb-0"></p>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <ul v-else class="px-0 mb-1">
+                                    <li class="alert alert-info">@Loc["search.noresultstext"]</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            @await Component.InvokeAsync("Widget", new { widgetZone = "searchbox" })
+        </form>
+    </validation-observer>
+</div>
+<script type="application/json" data-grand-vm="searchBox">@Json.Serialize(new {
+                                                             lang,
+                                                             routes = new { autocomplete = Url.RouteUrl("ProductSearchAutoComplete") },
+                                                             res = new {
+                                                                 placeholder = Loc["Search.SearchBox.Tooltip"].ToString(),
+                                                                 micHold = Loc["search.voice.holdtospeak"].ToString(),
+                                                                 micPlaceholder = Loc["search.voice.placeholder"].ToString(),
+                                                                 voiceStop = Loc["search.voice.stop"].ToString(),
+                                                                 voiceGo = Loc["search.voice.go"].ToString(),
+                                                                 voiceReset = Loc["search.voice.reset"].ToString()
+                                                             }
+                                                         })</script>

@@ -1,0 +1,30 @@
+﻿@inject TaxSettings taxSettings
+@inject IContextAccessor contextAccessor
+@if (taxSettings.AllowCustomersToSelectTaxDisplayType)
+{
+    var text = "";
+    var className = "";
+    var returnUrl = Context?.Request?.GetEncodedPathAndQuery();
+
+    if (contextAccessor.WorkContext.TaxDisplayType == TaxDisplayType.IncludingTax)
+    {
+        text = Loc["Tax.Inclusive"];
+        className = "active";
+    }
+    else
+    {
+        text = Loc["Tax.Exclusive"];
+    }
+
+    <div class="dropdown btn-group me-2">
+        <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@text</button>
+        <ul class="dropdown-menu">
+        <li><a class="dropdown-item @className" rel="nofollow" href="@Url.RouteUrl("ChangeTaxType", new { customertaxtype = (int)TaxDisplayType.IncludingTax, returnUrl })">
+            @Loc["Tax.Inclusive"]
+        </a></li>
+        <li><a class="dropdown-item @className" rel="nofollow" href="@Url.RouteUrl("ChangeTaxType", new { customertaxtype = (int)TaxDisplayType.ExcludingTax, returnUrl })">
+            @Loc["Tax.Exclusive"]
+        </a></li>
+    </ul>
+    </div>
+}

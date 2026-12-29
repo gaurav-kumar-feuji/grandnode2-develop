@@ -1,0 +1,38 @@
+﻿using Grand.Business.Core.Interfaces.Checkout.Orders;
+using Grand.Domain.Common;
+using Grand.Module.ScheduledTasks.BackgroundServices;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+
+namespace Grand.Modules.Tests.Services.BackgroundService;
+
+[TestClass]
+public class CancelOrderScheduledTaskTests
+{
+    private Mock<IOrderService> _orderServiceMock;
+    private SystemSettings _settings;
+    private CancelOrderScheduledTask _task;
+
+    public CancelOrderScheduledTaskTests()
+    {
+        _orderServiceMock = new Mock<IOrderService>();
+        _settings = new SystemSettings();
+        _task = new CancelOrderScheduledTask(_settings, _orderServiceMock.Object);
+    }
+
+    [TestMethod]
+    public async Task Execute_InvokeExpectedMethods()
+    {
+        _settings.DaysToCancelUnpaidOrder = 1;
+        await _task.Execute(CancellationToken.None);
+        _orderServiceMock.Verify(c => c.CancelExpiredOrders(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Execute_SettingsNotHaveValue_NotInvokeAnyMethods()
+    {
+        _settings.DaysToCancelUnpaidOrder = null;
+        await _task.Execute(CancellationToken.None);
+        _orderServiceMock.Verify(c => c.CancelExpiredOrders(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+}

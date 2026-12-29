@@ -1,0 +1,51 @@
+@model MerchandiseReturnModel
+@{
+    //page title
+    ViewBag.Title = Loc["Admin.Orders.MerchandiseReturns.EditMerchandiseReturnDetails"];
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+}
+<form asp-area="@area" asp-controller="MerchandiseReturn" asp-action="Edit" method="post">
+    @* Enter in a field submits through the form's first button: it saves, it never changes the status *@
+    <button type="submit" name="save-continue" hidden aria-hidden="true" tabindex="-1"></button>
+
+    @* the product edit screen's shell: Save as the one primary action, Delete in the overflow
+       menu rather than beside Save *@
+    <admin-page sticky
+                title="@Model.ReturnNumber.ToString()"
+                icon="bi-truck"
+                meta="@Loc["Admin.Orders.MerchandiseReturns.EditMerchandiseReturnDetails"]"
+                back-url="@Url.Action("List")"
+                back-text="@Loc["Admin.Orders.MerchandiseReturns.BackToList"]">
+        <page-actions>
+            <audit-history entity-type="MerchandiseReturn" entity-id="@Model.Id"/>
+            <partial name="Partials/ChangeStatus.Buttons" model="Model"/>
+            @* what the customer sent back goes on stock through a return receipt, inspected first; once every
+               item is on one, posted or draft, the receipts are opened from the Info tab *@
+            @if (Model.CanReceiveToStock)
+            {
+                <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#merchandisereturn-receivetostock" aria-expanded="false"
+                        aria-controls="merchandisereturn-receivetostock">
+                    <i class="bi bi-box-arrow-in-down"></i> @Loc["Admin.Inventory.Documents.ReceiveToStock"]
+                </button>
+            }
+            <button class="btn btn-outline-secondary" type="submit" name="save-continue">
+                <i class="bi bi-check-circle"></i> @Loc["Admin.Common.SaveContinue"]
+            </button>
+            <button class="btn btn-primary" type="submit" name="save">
+                <i class="bi bi-check-lg"></i> @Loc["Admin.Common.Save"]
+            </button>
+            <admin-action-menu>
+                <admin-action id="merchandisereturn-delete" destructive="true" icon="bi-trash"
+                              text="@Loc["Admin.Common.Delete"]"/>
+            </admin-action-menu>
+            <partial name="Partials/WidgetZone.DetailsButtons" model="Model"/>
+        </page-actions>
+
+        <partial name="Partials/ChangeStatus.Reject" model="Model"/>
+        <partial name="Partials/ReceiveToStock" model="Model"/>
+
+        <partial name="Partials/CreateOrUpdate" model="Model"/>
+    </admin-page>
+</form>
+<admin-delete-confirmation button-id="merchandisereturn-delete"/>
